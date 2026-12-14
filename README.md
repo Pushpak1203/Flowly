@@ -2,7 +2,8 @@
 
 Flowly is a warm, local-first menstrual cycle companion built with Expo (SDK 58), React Native, TypeScript, Expo Router, and Zustand from Google Stitch project `10546345320036840325`.
 
-- **Zero backend, zero accounts, zero analytics:** All cycle history, symptoms, moods, and preferences stay privately on your device via AsyncStorage (`@flowly/state/v1`).
+- **Local-first encrypted storage, zero analytics:** Cycle history, symptoms, moods, and consent preferences are stored encrypted on your device (`@flowly/state/v2`, `XChaCha20-Poly1305` with a 256-bit key in `expo-secure-store`). Optional end-to-end encrypted sync is off by default and requires explicit opt-in consent. Zero ad SDKs or analytics trackers.
+- **Medical disclaimer:** Cycle predictions, phases, pain relief exercises, and food ideas are statistical estimates and general wellness suggestions only—not a medical device, contraception, fertility planning, or medical diagnosis/treatment.
 - **Strict warm botanical palette:** Rose (`#E8607A`), Deep Rose (`#B83A5A`), Coral (`#FF8A7A`), Peach (`#FFD9C7`), Blush (`#FFF6F3`), Sage (`#8FB996`), Gold (`#F2C56B`), and Warm Charcoal (`#3B2A2E`) with **zero blue or purple** anywhere in the UI or native defaults.
 
 ---

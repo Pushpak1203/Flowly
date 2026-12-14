@@ -66,12 +66,12 @@ export default function HomeScreen() {
 
   const renderPredictionHeadline = () => {
     if (daysUntilNextPeriod === null) {
-      return 'Log your period to unlock predictions';
+      return 'Log your period to see estimates';
     }
     if (daysUntilNextPeriod > 1) {
       return (
         <>
-          Next period in {daysUntilNextPeriod} days{' '}
+          Est. next period in {daysUntilNextPeriod} days{' '}
           {windowLabel ? (
             <Text style={{ color: palette.primary }}>({windowLabel})</Text>
           ) : null}
@@ -81,7 +81,7 @@ export default function HomeScreen() {
     if (daysUntilNextPeriod === 1) {
       return (
         <>
-          Next period in 1 day{' '}
+          Est. next period in 1 day{' '}
           {windowLabel ? (
             <Text style={{ color: palette.primary }}>({windowLabel})</Text>
           ) : null}
@@ -91,7 +91,7 @@ export default function HomeScreen() {
     if (daysUntilNextPeriod === 0) {
       return (
         <>
-          Period window starts today{' '}
+          Estimated period window starts today{' '}
           {windowLabel ? (
             <Text style={{ color: palette.primary }}>({windowLabel})</Text>
           ) : null}
@@ -101,7 +101,7 @@ export default function HomeScreen() {
     const overdue = Math.abs(daysUntilNextPeriod);
     return (
       <>
-        Expected window was {overdue} {overdue === 1 ? 'day' : 'days'} ago{' '}
+        Estimated window was {overdue} {overdue === 1 ? 'day' : 'days'} ago{' '}
         {windowLabel ? (
           <Text style={{ color: palette.primary }}>({windowLabel})</Text>
         ) : null}
@@ -192,12 +192,24 @@ export default function HomeScreen() {
                   },
                 ]}
               >
-                {prediction.confidence} confidence
+                {prediction.confidence} estimate
                 {prediction.completedCyclesCount > 0
                   ? ` • ±${prediction.windowHalfWidth}d`
                   : ''}
               </Text>
             </View>
+            <Text
+              style={[
+                styles.basisText,
+                { fontFamily: typography.fontFamily.regular },
+              ]}
+            >
+              {prediction.completedCyclesCount > 0
+                ? `Estimated range based on your last ${prediction.completedCyclesCount} logged ${
+                    prediction.completedCyclesCount === 1 ? 'cycle' : 'cycles'
+                  }. Estimate only—not contraception and not for fertility planning.`
+                : 'Estimated from your setup default. Log 2+ cycles for a range estimate. Not contraception or fertility planning.'}
+            </Text>
           </View>
         </View>
 
@@ -362,6 +374,19 @@ export default function HomeScreen() {
             {isCurrentlyOnPeriod ? 'Log period ended' : 'Log period started'}
           </Text>
         </Pressable>
+
+        {/* Static When to See a Doctor Red-Flag Guidance */}
+        <View style={styles.redFlagCard}>
+          <MaterialIcons name="health-and-safety" size={20} color={palette.primary} />
+          <View style={styles.redFlagTextCol}>
+            <Text style={[styles.redFlagTitle, { fontFamily: typography.fontFamily.bold }]}>
+              When to see a doctor
+            </Text>
+            <Text style={[styles.redFlagBody, { fontFamily: typography.fontFamily.regular }]}>
+              Consult a healthcare provider for severe pain, very heavy bleeding, missed periods when not expected, or symptoms that disrupt daily life.
+            </Text>
+          </View>
+        </View>
 
         <MedicalDisclaimerBanner />
       </ScrollView>
@@ -541,5 +566,35 @@ const styles = StyleSheet.create({
   },
   primaryBtnText: {
     ...typography.labelLg,
+  },
+  basisText: {
+    ...typography.bodySm,
+    color: palette.onSurfaceVariant,
+    textAlign: 'center',
+    lineHeight: 18,
+    marginTop: 2,
+  },
+  redFlagCard: {
+    backgroundColor: palette.surfaceContainerLowest,
+    borderRadius: radii.lg,
+    padding: spacing.md,
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 10,
+    borderWidth: 1,
+    borderColor: palette.outlineVariant,
+  },
+  redFlagTextCol: {
+    flex: 1,
+    gap: 2,
+  },
+  redFlagTitle: {
+    ...typography.labelLg,
+    color: palette.primary,
+  },
+  redFlagBody: {
+    ...typography.bodySm,
+    color: palette.onSurfaceVariant,
+    lineHeight: 18,
   },
 });

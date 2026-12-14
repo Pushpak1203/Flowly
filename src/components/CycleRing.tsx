@@ -113,7 +113,7 @@ export function CycleRing({
               { color: accent.onTint, fontFamily: typography.fontFamily.bold },
             ]}
           >
-            {accent.label}
+            {phase === 'ovulation' ? 'Est. Ovulation Window' : accent.label}
           </Text>
         </View>
         <Text

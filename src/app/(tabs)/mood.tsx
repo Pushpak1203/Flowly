@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialIcons } from '@expo/vector-icons';
 import Animated, {
@@ -31,12 +31,13 @@ export default function MoodScreen() {
 
   const selectedMood = dailyLogs[today]?.mood ?? null;
   const [affirmationIdx, setAffirmationIdx] = useState(0);
+  const [helplineOpen, setHelplineOpen] = useState(false);
 
   // 2-minute grounding exercise state
   const [groundingActive, setGroundingActive] = useState(false);
   const [secondsLeft, setSecondsLeft] = useState(GROUNDING_DURATION);
   const [breathText, setBreathText] = useState(
-    'Inhale softly for 4 seconds, hold for 2, and exhale slowly for 6 to soothe your nervous system.'
+    'Inhale softly for 4 seconds, hold for 2, and exhale slowly for 6 for a calm breathing pause.'
   );
 
   const reducedMotion = useReducedMotion();
@@ -330,8 +331,69 @@ export default function MoodScreen() {
           />
         </View>
 
+        {/* Static Non-Triggered Mental Health Support Link */}
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="If you are struggling, view mental health support options"
+          onPress={() => setHelplineOpen(true)}
+          style={styles.supportCard}
+        >
+          <MaterialIcons name="support-agent" size={22} color={palette.primary} />
+          <View style={styles.supportTextCol}>
+            <Text style={[styles.supportTitle, { fontFamily: typography.fontFamily.bold }]}>
+              If you&apos;re struggling
+            </Text>
+            <Text style={[styles.supportBody, { fontFamily: typography.fontFamily.regular }]}>
+              Flowly is not therapy or mental-health treatment. Tap to see India national mental-health helpline information.
+            </Text>
+          </View>
+          <MaterialIcons name="chevron-right" size={20} color={palette.primary} />
+        </Pressable>
+
         <MedicalDisclaimerBanner />
       </ScrollView>
+
+      <Modal
+        visible={helplineOpen}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setHelplineOpen(false)}
+      >
+        <Pressable
+          style={styles.modalBackdrop}
+          onPress={() => setHelplineOpen(false)}
+        >
+          <Pressable style={styles.modalCard} onPress={(e) => e.stopPropagation()}>
+            <Text style={[styles.modalTitle, { fontFamily: typography.fontFamily.bold }]}>
+              If you&apos;re struggling
+            </Text>
+            <Text style={[styles.modalBody, { fontFamily: typography.fontFamily.regular }]}>
+              Flowly is a personal reflection tool only and does not provide therapy, counseling, or crisis care.
+            </Text>
+            <View style={styles.helplineBox}>
+              <Text style={[styles.helplineTitle, { fontFamily: typography.fontFamily.bold }]}>
+                India National Mental Health Helpline (Tele-MANAS)
+              </Text>
+              <Text style={[styles.helplineNumber, { fontFamily: typography.fontFamily.bold }]}>
+                [INDIA_HELPLINE_NUMBER_PENDING_CONFIRMATION]
+              </Text>
+              <Text style={[styles.helplineSub, { fontFamily: typography.fontFamily.regular }]}>
+                Official toll-free 24/7 support service (awaiting operator confirmation before enabling call number). If you are in immediate danger, contact local emergency services.
+              </Text>
+            </View>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Close helpline dialog"
+              onPress={() => setHelplineOpen(false)}
+              style={styles.modalCloseBtn}
+            >
+              <Text style={[styles.modalCloseText, { fontFamily: typography.fontFamily.bold }]}>
+                Close
+              </Text>
+            </Pressable>
+          </Pressable>
+        </Pressable>
+      </Modal>
     </SafeAreaView>
   );
 }
@@ -574,5 +636,79 @@ const styles = StyleSheet.create({
     color: palette.onSurfaceVariant,
     marginTop: 8,
     lineHeight: 18,
+  },
+  supportCard: {
+    backgroundColor: palette.primaryFixed,
+    borderRadius: radii.lg,
+    padding: spacing.md,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    minHeight: 56,
+  },
+  supportTextCol: {
+    flex: 1,
+    gap: 2,
+  },
+  supportTitle: {
+    ...typography.labelLg,
+    color: palette.onPrimaryFixedVariant,
+  },
+  supportBody: {
+    ...typography.bodySm,
+    color: palette.onPrimaryFixedVariant,
+    lineHeight: 18,
+  },
+  modalBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(59, 42, 46, 0.36)',
+    justifyContent: 'center',
+    padding: spacing.margin,
+  },
+  modalCard: {
+    backgroundColor: palette.surfaceContainerLowest,
+    borderRadius: radii.lg,
+    padding: spacing.lg,
+    gap: 12,
+    ...shadows.card,
+  },
+  modalTitle: {
+    ...typography.headlineSm,
+    color: palette.onSurface,
+  },
+  modalBody: {
+    ...typography.bodyMd,
+    color: palette.onSurfaceVariant,
+    lineHeight: 20,
+  },
+  helplineBox: {
+    backgroundColor: palette.surfaceContainerLow,
+    borderRadius: radii.default,
+    padding: spacing.md,
+    gap: 6,
+  },
+  helplineTitle: {
+    ...typography.labelMd,
+    color: palette.primary,
+  },
+  helplineNumber: {
+    ...typography.labelLg,
+    color: palette.onSurface,
+  },
+  helplineSub: {
+    ...typography.bodySm,
+    color: palette.onSurfaceVariant,
+    lineHeight: 18,
+  },
+  modalCloseBtn: {
+    minHeight: 48,
+    borderRadius: radii.full,
+    backgroundColor: palette.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  modalCloseText: {
+    ...typography.labelLg,
+    color: palette.onPrimary,
   },
 });

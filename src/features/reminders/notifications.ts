@@ -32,7 +32,7 @@ Notifications.setNotificationHandler({
 export async function ensureAndroidNotificationChannel(): Promise<void> {
   if (Platform.OS !== 'android') return;
   await Notifications.setNotificationChannelAsync(CHANNEL_ID, {
-    name: 'Flowly Cycle Reminders',
+    name: 'Flowly Reminders',
     // AndroidImportance.DEFAULT = 5
     importance: 5 as Notifications.AndroidImportance,
     vibrationPattern: [0, 200, 120, 200],
@@ -145,10 +145,8 @@ export async function syncLocalReminders(
         if (triggerDate.getTime() > now.getTime()) {
           await Notifications.scheduleNotificationAsync({
             content: {
-              title: 'Gentle heads-up from Flowly',
-              body: `Your next period window begins in about ${settings.periodDaysBefore} ${
-                settings.periodDaysBefore === 1 ? 'day' : 'days'
-              }. Take good care of yourself.`,
+              title: 'Reminder from Flowly',
+              body: 'You have an upcoming scheduled check-in.',
               sound: 'default',
             },
             trigger: {
@@ -166,8 +164,8 @@ export async function syncLocalReminders(
     if (settings.dailyLogEnabled) {
       await Notifications.scheduleNotificationAsync({
         content: {
-          title: 'Daily Flowly check-in',
-          body: 'How is your body and heart feeling today? Take 10 seconds to log.',
+          title: 'Reminder from Flowly',
+          body: 'Take a quiet moment whenever you are ready.',
           sound: 'default',
         },
         trigger: {
@@ -183,8 +181,8 @@ export async function syncLocalReminders(
     if (settings.reliefReminderEnabled) {
       await Notifications.scheduleNotificationAsync({
         content: {
-          title: 'Soft pause for care',
-          body: 'Sip something warm, stretch your shoulders, or take two calm breaths.',
+          title: 'Reminder from Flowly',
+          body: 'Take a calm pause today.',
           sound: 'default',
         },
         trigger: {

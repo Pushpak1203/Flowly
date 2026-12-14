@@ -53,8 +53,8 @@ export function describeSyncStatus(snap: SyncStatusSnapshot): {
       return {
         title: 'End-to-end encrypted sync active',
         detail: snap.lastSyncedAt
-          ? `Last synced ${new Date(snap.lastSyncedAt).toLocaleString()}`
-          : 'Encrypted with your device key.',
+          ? `Last synced ${new Date(snap.lastSyncedAt).toLocaleString()}. Health entries are encrypted before leaving your device; server sees email, IP hash, sizes & timestamps.`
+          : 'Health entries are encrypted before leaving your device; server sees email, IP hash, sizes & timestamps.',
       };
   }
 }

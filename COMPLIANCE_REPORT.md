@@ -1,6 +1,6 @@
 # Flowly Compliance & Privacy Audit Report
 
-**Status:** Phase 1 Fixes + Phase 2 Legal Pages Complete (Awaiting User Approval for Phase 3)  
+**Status:** Phase 3 Complete — Committed as `Phase 3` (Awaiting User Approval for Phase 4)  
 **Audit Date:** December 14, 2026  
 **Primary Jurisdiction:** India (Digital Personal Data Protection Act, 2023; CCPA Guidelines for Prevention and Regulation of Dark Patterns, 2023)  
 **Secondary Design Target:** GDPR extensibility; Google Play Android distribution & Expo Go testing  
@@ -280,3 +280,32 @@ Every placeholder below appears across `/legal/*.md`, `/legal/site/*.html`, and 
 ### Resolved Decisions
 - **Age Policy (DPDP Act Sec. 9):** Self-declared **18+ gate** (no DOB/age collected); under-18 parental-consent branch deferred to a future release.
 - **Web Target (`app.json`):** Removed `"web"` and `"web"` npm script; Android-first only; Cookie Policy & banner out of scope.
+
+---
+
+## Phase 3 Record: Dark Patterns, Fake Content & Unsupported Claims
+
+### A. Dark Patterns Audit Table (CCPA Dark Patterns Guidelines 2023 + Privacy Practice)
+
+| Location (`file:line`) | Pattern | Fix | Before Text | After Text |
+| :--- | :--- | :--- | :--- | :--- |
+| `src/features/reminders/notifications.ts:35, 148-151` | Lock-screen health/period disclosure | Replaced Android channel name and scheduled notification titles/bodies with completely neutral non-health phrasing (`Reminder from Flowly`) | `"Flowly Cycle Reminders"` / `"Your next period window begins in about ..."` | `"Flowly Reminders"` / `"You have an upcoming scheduled check-in."` |
+| `src/features/reminders/notifications.ts:169-170, 186-187` | Sensitive cue text on lock screen | Neutralized daily check-in and self-care prompts | `"Daily Flowly check-in: How is your body and heart feeling today?"` | `"Reminder from Flowly: Take a quiet moment whenever you are ready."` |
+| `src/app/onboarding.tsx:310-335` | Optional step missing equally visible Skip button | Added explicit `"Skip (keep off)"` button on Card 4 (`Period reminder (optional)`) with reminders defaulting OFF | Switch only (off by default, no Skip button) | `"Optional — skipped by default..."` + `"Skip (keep off)"` pill button |
+| `src/app/settings.tsx:213-235` | Re-prompting after notification permission refusal (nagging) | Hid `"Allow notifications"` button once `permission === 'denied'`; kept only a calm status note + optional `"Open OS Settings"` action | `"Allow notifications"` shown even when `denied` | Shows `"Allow notifications"` only when `permission === 'unknown'`; when `denied`, shows `"Open OS Settings"` only |
+| `src/app/consent.tsx:35-38, 155-190` | Interface interference / pre-ticked defaults | Kept Yes/No 18+ buttons visually neutral & equal weight; all consent toggles unticked (`false`) by default; Legal links accessible prior to acceptance | (Implemented in Phase 1 + verified equal weight in Phase 3) | Neutral choice buttons; all switches start `false` |
+| All screens & content JSONs | Streaks / guilt copy / confirmshaming / disguised ads | Verified zero streaks (`"missed X days"`, `"broke streak"`), zero confirmshaming, zero urgency countdowns, and zero ads across all app/store files | None introduced | Verified absent (`claimsAudit.test.ts`) |
+
+### B. Fake Content Re-Verification
+- Re-checked `src/`, `app.json`, `README.md`, `legal/`, and `store-listing/`: **0 testimonials, 0 user ratings/reviews, 0 fabricated user counts (`"trusted by X"`), 0 fake badges, 0 stock user photos, and 0 invented statistics**.
+
+### C. Unsupported Claims, Prediction Qualifiers, Red Flags & Helpline
+- Full claim-by-claim log documented in [CLAIMS_REGISTER.md](./CLAIMS_REGISTER.md) with `needs professional review` placeholders (`[CLINICAL_REVIEWER_NAME]`, `[NUTRITION_REVIEWER_NAME]`).
+- Qualified cycle windows, `"Est. Ovulation Window"`, and `"Est. fertile*"` directly on-screen in [index.tsx](./src/app/(tabs)/index.tsx), [CycleRing.tsx](./src/components/CycleRing.tsx), and [calendar.tsx](./src/app/(tabs)/calendar.tsx) (`estimate based on your last N logged cycles; not contraception and not for fertility planning`).
+- Added static `"When to see a doctor"` red-flag cards to cycle screens (`index.tsx`, `calendar.tsx`) and pain relief (`relief.tsx`), flagged for `[CLINICAL_REVIEWER_NAME]`.
+- Added static non-triggered `"If you're struggling"` support card + modal on [mood.tsx](./src/app/(tabs)/mood.tsx) with placeholder `[INDIA_HELPLINE_NUMBER_PENDING_CONFIRMATION]` awaiting user confirmation of MoHFW Tele-MANAS (`14416` / `1800-891-4416`).
+- Audited sync key recovery: `unlockWithRecoveryKey` unwraps DEK locally; the server never receives a decryption key, so `"end-to-end encrypted"` stays verified alongside explicit server metadata visibility notes (`email, hashed IP, ciphertext sizes, timestamps, audit events`).
+
+### D. Store Listing & Social Guidance
+- Created [store-listing/google-play-draft.md](./store-listing/google-play-draft.md) (built strictly from `keep` claims) and [store-listing/social-post-guidance.md](./store-listing/social-post-guidance.md).
+- Added [src/lib/__tests__/claimsAudit.test.ts](./src/lib/__tests__/claimsAudit.test.ts) blocking banned health/accuracy/security phrases and lock-screen medical terms in CI.

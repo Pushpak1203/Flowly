@@ -210,7 +210,7 @@ export default function SettingsScreen() {
                   : notificationSync.statusMessage}
             </Text>
 
-            {anyReminderEnabled && notificationSync.permission !== 'granted' && (
+            {anyReminderEnabled && notificationSync.permission === 'unknown' && (
               <View style={styles.statusActionsRow}>
                 <Pressable
                   accessibilityRole="button"
@@ -227,23 +227,25 @@ export default function SettingsScreen() {
                     Allow notifications
                   </Text>
                 </Pressable>
-                {notificationSync.permission === 'denied' && (
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel="Open device settings"
-                    onPress={() => Linking.openSettings().catch(() => {})}
-                    style={styles.openSettingsBtn}
+              </View>
+            )}
+            {anyReminderEnabled && notificationSync.permission === 'denied' && (
+              <View style={styles.statusActionsRow}>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Open device settings"
+                  onPress={() => Linking.openSettings().catch(() => {})}
+                  style={styles.openSettingsBtn}
+                >
+                  <Text
+                    style={[
+                      styles.openSettingsText,
+                      { fontFamily: typography.fontFamily.semiBold },
+                    ]}
                   >
-                    <Text
-                      style={[
-                        styles.openSettingsText,
-                        { fontFamily: typography.fontFamily.semiBold },
-                      ]}
-                    >
-                      Open OS Settings
-                    </Text>
-                  </Pressable>
-                )}
+                    Open OS Settings
+                  </Text>
+                </Pressable>
               </View>
             )}
           </View>
@@ -430,7 +432,7 @@ export default function SettingsScreen() {
               Encrypted local storage &amp; optional sync
             </Text>
             <Text style={[styles.privacyBody, { fontFamily: typography.fontFamily.regular }]}>
-              Your cycle, mood, and symptom logs are encrypted on this device with a key stored in OS secure storage. If you leave Optional Encrypted Sync off, nothing is uploaded. If you opt into Encrypted Sync, records are end-to-end encrypted on your device before upload.
+              Your cycle, mood, and symptom logs are encrypted on this device with a key stored in OS Keychain/Keystore (expo-secure-store). If you leave Optional Encrypted Sync off, nothing is uploaded. If you opt into Encrypted Sync, records are end-to-end encrypted before leaving your device; the sync server still sees your email, hashed IP, ciphertext sizes, timestamps, and audit event types.
             </Text>
             <Pressable
               accessibilityRole="button"
@@ -652,7 +654,7 @@ export default function SettingsScreen() {
               Optional Encrypted Sync
             </Text>
             <Text style={[styles.modalBody, { fontFamily: typography.fontFamily.regular }]}>
-              Flowly encrypts every record on your phone before upload. Keep your E2EE passphrase separate from your login password. If you lose your passphrase and recovery key, we cannot recover your data.
+              Flowly encrypts every record before leaving your device. The server never sees your decryption key, passphrase, or recovery key—it still sees your email, hashed IP, ciphertext sizes, timestamps, and audit event types. Keep your E2EE passphrase separate from your login password. If you lose both your passphrase and recovery key, we cannot recover your data.
             </Text>
 
             {recoveryKeyShown ? (

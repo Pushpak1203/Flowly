@@ -1,6 +1,6 @@
 {
-  "audioDisclaimer": "For gentle relaxation and comfort only. Not a medical treatment.",
-  "medicalNote": "Severe pain, sudden spikes, or persistent high pain across cycles can be worth discussing with a healthcare provider.",
+  "audioDisclaimer": "For general relaxation only. Not a medical treatment or pain cure.",
+  "medicalNote": "When to see a doctor: seek medical care for severe pain, very heavy bleeding, missed periods when not expected, or pain that disrupts daily life.",
   "practices": [
     {
       "id": "gentle-yoga",
@@ -13,7 +13,7 @@
       "maxPain": 8,
       "idealPhases": ["menstrual", "luteal"],
       "illustration": "yoga",
-      "summary": "Soft lower-back and pelvic release to ease cramp tension without straining.",
+      "summary": "Some people find soft lower-back stretches comfortable when body tension builds.",
       "steps": [
         "Kneel comfortably on a soft mat or bed with knees wide and big toes touching.",
         "Fold forward gently, resting your forehead on a pillow or your stacked hands for 5 slow breaths.",
@@ -32,7 +32,7 @@
       "maxPain": 10,
       "idealPhases": ["menstrual", "luteal"],
       "illustration": "heat",
-      "summary": "Steady, cozy warmth over your lower abdomen helps tense muscles soften.",
+      "summary": "Some people find gentle warmth over the lower belly relaxing during tense days.",
       "steps": [
         "Wrap a warm water bottle or heating pad in a soft towel so it feels comfortably warm, never hot.",
         "Recline with a pillow tucked under your knees to take pressure off your lower back.",
@@ -51,7 +51,7 @@
       "maxPain": 10,
       "idealPhases": ["menstrual", "follicular", "ovulation", "luteal"],
       "illustration": "breathing",
-      "summary": "Slow, paced exhalations help quiet pain tension and calm your nervous system.",
+      "summary": "Some people find slow, paced breathing calming during uncomfortable moments.",
       "steps": [
         "Settle into a comfortable seated or lying position with one hand resting on your belly.",
         "Inhale gently through your nose for 4 seconds.",
@@ -70,7 +70,7 @@
       "maxPain": 10,
       "idealPhases": ["menstrual", "luteal"],
       "illustration": "yoga",
-      "summary": "Zero-effort floor or bed pose with pillows under your knees for deep cramp relief.",
+      "summary": "A supported resting position with cushions under your knees; many people find it restful.",
       "steps": [
         "Place a pillow lengthwise behind you and two cushions beside your hips.",
         "Lie back, bring the soles of your feet together, and let your knees rest completely on the cushions.",

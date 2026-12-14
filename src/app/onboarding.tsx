@@ -325,8 +325,30 @@ export default function OnboardingScreen() {
           <Text style={[styles.cardSub, { fontFamily: typography.fontFamily.regular }]}>
             {enablePeriodAlert
               ? 'Local reminder scheduled on this device only. OS permission will be requested now.'
-              : 'Off by default. Turn this on only if you want a local heads-up on this device.'}
+              : 'Optional — skipped by default. Turn on only if you want neutral local check-in alerts.'}
           </Text>
+          <View style={styles.skipRow}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Skip reminders and keep off"
+              onPress={() => {
+                Haptics.selectionAsync().catch(() => {});
+                setActiveStep(4);
+                setEnablePeriodAlert(false);
+              }}
+              style={[styles.skipBtn, !enablePeriodAlert && styles.skipBtnActive]}
+            >
+              <Text
+                style={[
+                  styles.skipBtnText,
+                  { fontFamily: typography.fontFamily.semiBold },
+                  !enablePeriodAlert && styles.skipBtnTextActive,
+                ]}
+              >
+                Skip (keep off)
+              </Text>
+            </Pressable>
+          </View>
           {enablePeriodAlert ? (
             <View style={styles.reminderGrid} accessibilityRole="radiogroup">
               {REMINDER_DAYS.map((day) => {
@@ -604,5 +626,30 @@ const styles = StyleSheet.create({
     color: palette.onSurfaceVariant,
     marginTop: 4,
     lineHeight: 18,
+  },
+  skipRow: {
+    flexDirection: 'row',
+    justifyContent: 'flex-start',
+  },
+  skipBtn: {
+    minHeight: 48,
+    paddingHorizontal: 14,
+    borderRadius: radii.full,
+    borderWidth: 1,
+    borderColor: palette.outlineVariant,
+    backgroundColor: palette.surfaceContainerLowest,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  skipBtnActive: {
+    backgroundColor: palette.primaryFixed,
+    borderColor: palette.primaryContainer,
+  },
+  skipBtnText: {
+    ...typography.labelMd,
+    color: palette.onSurfaceVariant,
+  },
+  skipBtnTextActive: {
+    color: palette.onPrimaryFixedVariant,
   },
 });

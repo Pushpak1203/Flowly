@@ -1,13 +1,13 @@
 {
-  "disclaimer": "General wellness food inspiration only—not medical or dietary advice. Follow your own allergies, preferences, and healthcare provider's guidance.",
+  "disclaimer": "General food ideas only—not medical, dietary, or nutrition therapy. Follow your own allergies, tastes, and a qualified professional's guidance.",
   "phases": {
     "menstrual": {
-      "headline": "Menstrual Phase Nutrition",
-      "description": "Replenish gently with warm, iron-rich, soothing foods that feel easy on your stomach.",
+      "headline": "Menstrual Phase Meal Ideas",
+      "description": "Some people find warm, comforting meals with lentils, greens, and mild spices gentle during period days.",
       "eatMore": [
-        "Iron-rich lentils, beans & cooked spinach",
+        "Warm dal, lentils, beans & cooked spinach",
         "Warm broths, soups & ginger tea",
-        "Vitamin C berries or citrus for absorption"
+        "Berries or citrus fruits alongside meals"
       ],
       "goEasyOn": [
         "Ice-cold drinks if cramps feel tight",
@@ -36,14 +36,14 @@
           "id": "m-breakfast",
           "slot": "Breakfast",
           "title": "Warm Ginger Chia Porridge",
-          "description": "Gentle warmth with iron-friendly pumpkin seeds and stewed berries.",
+          "description": "A cozy bowl with pumpkin seeds and stewed berries.",
           "illustration": "porridge"
         },
         {
           "id": "m-lunch",
           "slot": "Lunch",
           "title": "Red Lentil & Tomato Soup",
-          "description": "Soothing plant iron paired with vitamin C for easy nourishment.",
+          "description": "Simple, warming lentils paired with tomato for an easy lunch.",
           "illustration": "bowl"
         },
         {
@@ -56,12 +56,12 @@
       ]
     },
     "follicular": {
-      "headline": "Follicular Phase Nutrition",
-      "description": "Support rising energy with crisp, colorful greens, fermented foods, and light proteins.",
+      "headline": "Follicular Phase Meal Ideas",
+      "description": "Fresh greens, fermented foods, and balanced meals that many people enjoy after a period.",
       "eatMore": [
-        "Crisp broccoli, arugula & sprouted seeds",
-        "Fermented yogurt, kimchi, or kefir",
-        "Flax & pumpkin seeds with bright citrus"
+        "Broccoli, leafy greens & sprouted seeds",
+        "Yogurt, curd, kimchi, or kefir",
+        "Seeds and fresh citrus fruits"
       ],
       "goEasyOn": [
         "Skipping breakfast on busy mornings",
@@ -90,7 +90,7 @@
           "id": "f-breakfast",
           "slot": "Breakfast",
           "title": "Seeded Berry Yogurt Bowl",
-          "description": "Probiotic-rich yogurt topped with flax, berries, and toasted oats.",
+          "description": "Creamy yogurt topped with flax, berries, and toasted oats.",
           "illustration": "porridge"
         },
         {
@@ -104,22 +104,22 @@
           "id": "f-dinner",
           "slot": "Dinner",
           "title": "Lemon Herb Fish & Asparagus",
-          "description": "Light, clean protein with roasted seasonal vegetables.",
+          "description": "Light, balanced protein with roasted seasonal vegetables.",
           "illustration": "dinner"
         }
       ]
     },
     "ovulation": {
-      "headline": "Ovulation Phase Nutrition",
-      "description": "Stay cool, hydrated, and nourished with fiber-rich plants and antioxidant colors.",
+      "headline": "Mid-Cycle Meal Ideas",
+      "description": "Refreshing fruits, crisp vegetables, and water-rich meals for hydration and comfort.",
       "eatMore": [
         "Hydrating cucumbers, berries & melon",
-        "Cruciferous veggies & high-fiber grains",
-        "Antioxidant-rich almonds & sunflower seeds"
+        "Colorful vegetables & whole grains",
+        "Almonds, sunflower seeds & walnuts"
       ],
       "goEasyOn": [
-        "Too much sodium that triggers puffiness",
-        "Rushed meals without water",
+        "Very salty snacks if you feel puffy",
+        "Skipping water on busy days",
         "Heavy late-night desserts"
       ],
       "cravingSwaps": [
@@ -164,17 +164,17 @@
       ]
     },
     "luteal": {
-      "headline": "Luteal Phase Nutrition",
-      "description": "Your body is winding down and working hard. Nourish yourself with steady, comforting energy and gentle warmth.",
+      "headline": "Luteal Phase Meal Ideas",
+      "description": "Warm, filling meals and steady snacks that some people enjoy later in a cycle.",
       "eatMore": [
-        "Leafy greens & spinach",
-        "Complex carbs (oats, sweet potato)",
-        "Magnesium-rich seeds & nuts"
+        "Leafy greens & cooked spinach",
+        "Warm oats, millets & sweet potato",
+        "Roasted pumpkin seeds & almonds"
       ],
       "goEasyOn": [
-        "Excess caffeine & espresso",
-        "Salty, processed snacks",
-        "Refined sugar spikes"
+        "Excess caffeine later in the day",
+        "Very salty packaged snacks",
+        "Heavy sugary treats on an empty stomach"
       ],
       "cravingSwaps": [
         {
@@ -198,21 +198,21 @@
           "id": "l-breakfast",
           "slot": "Breakfast",
           "title": "Warm Cinnamon Oats & Figs",
-          "description": "Slow-release energy with magnesium-rich almonds.",
+          "description": "Filling oats with toasted almonds and figs.",
           "illustration": "porridge"
         },
         {
           "id": "l-lunch",
           "slot": "Lunch",
           "title": "Sweet Potato & Spinach Bowl",
-          "description": "Complex carbs and leafy greens to ease bloating.",
+          "description": "Warm roasted sweet potato and greens for gentle comfort.",
           "illustration": "bowl"
         },
         {
           "id": "l-dinner",
           "slot": "Dinner",
           "title": "Herb Salmon & Golden Rice",
-          "description": "Omega-3s and gentle warmth for restful sleep.",
+          "description": "A cozy, filling evening meal with mild herbs.",
           "illustration": "dinner"
         }
       ]

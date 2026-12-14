@@ -267,7 +267,7 @@ export default function CalendarScreen() {
             <View style={styles.legendItem}>
               <View style={[styles.legendDot, { backgroundColor: palette.secondaryFixed }]} />
               <Text style={[styles.legendText, { fontFamily: typography.fontFamily.semiBold }]}>
-                Fertile
+                Est. fertile*
               </Text>
             </View>
             <View style={styles.legendItem}>
@@ -282,16 +282,28 @@ export default function CalendarScreen() {
               </Text>
             </View>
           </View>
+          <Text style={[styles.fertileNote, { fontFamily: typography.fontFamily.regular }]}>
+            *Estimated fertile and ovulation days are mathematical estimates only—not contraception and not for fertility planning.
+          </Text>
         </View>
 
         {/* Insight Strip Card */}
         <View style={styles.insightCard}>
           <View style={styles.insightTop}>
             <MaterialIcons name="auto-awesome" size={20} color={palette.primary} />
-            <Text style={[styles.insightTitle, { fontFamily: typography.fontFamily.bold }]}>
-              Your average cycle: {prediction.averageCycleLength} days (±
-              {prediction.windowHalfWidth})
-            </Text>
+            <View style={styles.insightHeaderCol}>
+              <Text style={[styles.insightTitle, { fontFamily: typography.fontFamily.bold }]}>
+                Estimated cycle: {prediction.averageCycleLength} days (±
+                {prediction.windowHalfWidth})
+              </Text>
+              <Text style={[styles.insightBasis, { fontFamily: typography.fontFamily.regular }]}>
+                {prediction.completedCyclesCount > 0
+                  ? `Based on your last ${prediction.completedCyclesCount} logged ${
+                      prediction.completedCyclesCount === 1 ? 'cycle' : 'cycles'
+                    }`
+                  : 'Based on your setup default'}
+              </Text>
+            </View>
           </View>
 
           {prediction.isIrregular && prediction.irregularityReason ? (
@@ -373,6 +385,19 @@ export default function CalendarScreen() {
             ) : null}
           </View>
         </Pressable>
+
+        {/* Static When to See a Doctor Red-Flag Guidance */}
+        <View style={styles.redFlagCard}>
+          <MaterialIcons name="health-and-safety" size={20} color={palette.primary} />
+          <View style={styles.insightHeaderCol}>
+            <Text style={[styles.redFlagTitle, { fontFamily: typography.fontFamily.bold }]}>
+              When to see a doctor
+            </Text>
+            <Text style={[styles.redFlagBody, { fontFamily: typography.fontFamily.regular }]}>
+              Consult a healthcare provider for severe pain, very heavy bleeding, missed periods when not expected, or symptoms that disrupt daily life.
+            </Text>
+          </View>
+        </View>
 
         <MedicalDisclaimerBanner />
       </ScrollView>
@@ -595,5 +620,38 @@ const styles = StyleSheet.create({
     ...typography.bodySm,
     color: palette.mutedText,
     fontStyle: 'italic',
+  },
+  fertileNote: {
+    ...typography.bodySm,
+    color: palette.onSurfaceVariant,
+    marginTop: 8,
+    lineHeight: 17,
+  },
+  insightHeaderCol: {
+    flex: 1,
+    gap: 2,
+  },
+  insightBasis: {
+    ...typography.bodySm,
+    color: palette.onSurfaceVariant,
+  },
+  redFlagCard: {
+    backgroundColor: palette.surfaceContainerLowest,
+    borderRadius: radii.lg,
+    padding: spacing.md,
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 10,
+    borderWidth: 1,
+    borderColor: palette.outlineVariant,
+  },
+  redFlagTitle: {
+    ...typography.labelLg,
+    color: palette.primary,
+  },
+  redFlagBody: {
+    ...typography.bodySm,
+    color: palette.onSurfaceVariant,
+    lineHeight: 18,
   },
 });

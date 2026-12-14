@@ -258,10 +258,10 @@ export default function ReliefScreen() {
           </View>
         </View>
 
-        {/* Caring Medical Banner */}
+        {/* Caring Medical Banner (Static Red-Flag Guidance) */}
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Learn when to see a doctor for period pain"
+          accessibilityLabel="When to see a doctor for period pain"
           onPress={() => setDoctorModalOpen(true)}
           style={[
             styles.doctorBanner,
@@ -283,11 +283,12 @@ export default function ReliefScreen() {
           <View style={styles.doctorTextCol}>
             <Text style={[styles.doctorTitle, { fontFamily: typography.fontFamily.bold }]}>
               {doctorBanner.emphasized
-                ? 'Please consider seeing a doctor'
-                : 'Severe or unusual pain?'}
+                ? 'Consider seeing a doctor'
+                : 'When to see a doctor'}
             </Text>
             <Text style={[styles.doctorLink, { fontFamily: typography.fontFamily.semiBold }]}>
-              {doctorBanner.reason ?? 'Talk to a doctor — tap for gentle guidance.'}
+              {doctorBanner.reason ??
+                'Consult a doctor for severe pain, very heavy bleeding, unexpected missed periods, or pain disrupting daily life.'}
             </Text>
           </View>
         </Pressable>
@@ -320,7 +321,7 @@ export default function ReliefScreen() {
               When to check in with a doctor
             </Text>
             <Text style={[styles.modalBody, { fontFamily: typography.fontFamily.regular }]}>
-              {reliefContent.medicalNote} Consider reaching out to a healthcare provider if cramps regularly stop you from daily activities, reach 8+/10, or appear suddenly with fever or very heavy bleeding.
+              {reliefContent.medicalNote}
             </Text>
             <Pressable
               accessibilityRole="button"

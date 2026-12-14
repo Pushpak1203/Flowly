@@ -9,16 +9,16 @@
   "phaseInsights": {
     "menstrual": {
       "default": {
-        "title": "Rest and quiet inward care suit your period days",
-        "body": "Hormone levels are at their lowest right now, which often brings a natural pull toward stillness, warmth, and lower social pressure."
+        "title": "Rest and quiet inward care suit period days for many people",
+        "body": "Lower energy is common right now. Many people appreciate stillness, warmth, and lighter social plans."
       },
       "Low": {
-        "title": "Feeling low during your period is completely understandable",
-        "body": "Physical fatigue and hormone drops can make emotions feel heavier. Keep today's expectations small and wrap yourself in gentle comfort."
+        "title": "Feeling low on period days is common",
+        "body": "Physical fatigue can make feelings feel heavier. Keep today's expectations small and choose gentle comfort."
       },
       "Tired": {
-        "title": "Your body is doing quiet, real work right now",
-        "body": "Extra tiredness in the menstrual phase is your cue for slow mornings, warm liquids, and guilt-free rest."
+        "title": "Rest is completely welcome today",
+        "body": "Some people find extra tiredness during their period is a good cue for slow mornings, warm drinks, and quiet rest."
       },
       "Sensitive": {
         "title": "Heightened sensitivity is common early in your cycle",
@@ -35,72 +35,72 @@
     },
     "follicular": {
       "default": {
-        "title": "Fresh energy often blooms in your follicular phase",
-        "body": "As estrogen gently rises after your period, clarity, curiosity, and lighter moods often feel a little easier to reach."
+        "title": "Fresh energy shows up for many people after a period",
+        "body": "After period days end, some people find clarity, curiosity, and lighter moods feel easier to reach."
       },
       "Low": {
-        "title": "Low days can still visit during rising phases",
-        "body": "Your logs matter more than textbook charts. Move gently today—a short walk or quiet breath can help without forcing positivity."
+        "title": "Low days can happen in any cycle window",
+        "body": "Your own experience matters most. Move gently today—a short walk or quiet breath can feel helpful."
       },
       "Tired": {
         "title": "Recovery sometimes takes a few extra days",
-        "body": "If you still feel tired post-period, nourish yourself with steady meals and let your energy rebuild naturally."
+        "body": "If you still feel tired post-period, steady meals and unhurried rest can help you pace the week."
       },
       "Sensitive": {
         "title": "Noticing tenderness helps you pace your week",
-        "body": "Give yourself breathing room before saying yes to extra plans, and anchor your day with one small comforting ritual."
+        "body": "Give yourself breathing room before saying yes to extra plans, and choose one comforting break."
       },
       "Calm": {
-        "title": "Calm focus fits the follicular window beautifully",
-        "body": "This steady mindset is great for light planning, creative projects, or fresh-air walks."
+        "title": "Calm focus can fit rising-energy days nicely",
+        "body": "This steady mood pairs gently with light planning, creative notes, or a fresh-air walk."
       },
       "Happy": {
-        "title": "Bright follicular momentum",
-        "body": "Rising estrogen often pairs with upbeat energy—savor what feels inspiring while keeping restful sleep intact."
+        "title": "Bright, upbeat energy today",
+        "body": "Enjoy what feels inspiring today while still protecting restful sleep."
       }
     },
     "ovulation": {
       "default": {
-        "title": "Connection and expressive energy peak near ovulation",
-        "body": "Around mid-cycle, many people notice warmer confidence and social ease—though quieter days are always valid too."
+        "title": "Connection and social warmth often feel higher mid-cycle",
+        "body": "Around estimated mid-cycle days, some people notice higher confidence or social ease—though quiet days are always valid too."
       },
       "Low": {
-        "title": "Mid-cycle dips happen—nothing is wrong with you",
-        "body": "Hormone shifts around ovulation can briefly feel intense. Take two slow minutes to ground yourself before pushing through."
+        "title": "Mid-cycle dips happen—you are not doing anything wrong",
+        "body": "Feelings can shift quickly mid-cycle. Take two slow minutes to ground yourself before pushing through."
       },
       "Tired": {
-        "title": "Even high-energy phases deserve rest",
-        "body": "If mid-cycle leaves you drained, listen to your body with hydration, minerals, and an early wind-down."
+        "title": "Any day of your cycle can call for rest",
+        "body": "If mid-cycle leaves you tired, listen to your own pace with water, balanced meals, and an earlier wind-down."
       },
       "Sensitive": {
-        "title": "Mid-cycle shifts can heighten emotional awareness",
-        "body": "Lean into comforting routines and clear boundaries so your sensitivity stays supported."
+        "title": "Sensitivity is okay mid-cycle too",
+        "body": "Lean into comforting routines and clear boundaries so your energy stays supported."
       },
       "Calm": {
-        "title": "Balanced clarity in your ovulation window",
-        "body": "A calm nervous system helps you enjoy this phase without overextending yourself."
+        "title": "Balanced steadiness mid-cycle",
+        "body": "A calm pace helps you enjoy active days without overextending yourself."
       },
       "Happy": {
-        "title": "Radiant mid-cycle energy",
-        "body": "Notice what brings you joy today and capture a quick note so you can recognize your personal patterns over time."
+        "title": "Warm mid-cycle energy",
+        "body": "Notice what brings you ease today and capture a short note in your log if you wish."
       }
     },
     "luteal": {
       "default": {
-        "title": "Slowing down feels natural in your luteal phase",
-        "body": "As progesterone rises and shifts, your nervous system naturally asks for steadier routines, warmth, and extra grace."
+        "title": "Slowing down often feels right later in a cycle",
+        "body": "Before a period, many people appreciate steadier routines, warmth, and gentler expectations."
       },
       "Low": {
-        "title": "Low mood today is common in your luteal phase",
-        "body": "As progesterone rises and shifts, your nervous system naturally asks for slower mornings and extra warmth. Nothing is wrong with you—be gentle with yourself today."
+        "title": "Lower mood before a period is something many people report",
+        "body": "Quiet mornings and extra warmth can feel comforting right now. Move kindly with yourself today."
       },
       "Tired": {
-        "title": "Luteal fatigue is a biological signal, not laziness",
-        "body": "Your resting metabolism nudges upward in the luteal phase. Prioritizing sleep and steady snacks helps soften the dip."
+        "title": "Extra tiredness late in your cycle is valid",
+        "body": "Restful sleep and regular snacks can help you pace busy days gently."
       },
       "Sensitive": {
-        "title": "Extra emotional sensitivity is classic late-luteal care",
-        "body": "Small things can feel sharper right before your period. Create a softer buffer around your time and feelings today."
+        "title": "Extra emotional sensitivity is common pre-period",
+        "body": "Small stressors can feel sharper right before your period. Create a softer buffer in your schedule today."
       },
       "Calm": {
         "title": "A cozy, grounded luteal day",
