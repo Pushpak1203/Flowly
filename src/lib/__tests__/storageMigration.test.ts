@@ -95,6 +95,7 @@ describe('Encrypted local storage, recovery & consent enforcement', () => {
     expect(DEFAULT_REMINDER_SETTINGS.reliefReminderEnabled).toBe(false);
     expect(INITIAL_PERSISTED_DATA.consent).toBeNull();
     expect(INITIAL_PERSISTED_DATA.ageGate).toBeNull();
+    expect(INITIAL_PERSISTED_DATA.showFertileWindow).toBe(false);
   });
 
   it('encrypts persisted state with real XChaCha20-Poly1305 (no mocked crypto)', async () => {
@@ -130,6 +131,7 @@ describe('Encrypted local storage, recovery & consent enforcement', () => {
         },
       },
       reminderSettings: { ...DEFAULT_REMINDER_SETTINGS },
+      showFertileWindow: false,
       completedSwaps: ['swap-1'],
     };
 

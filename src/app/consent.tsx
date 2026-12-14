@@ -347,7 +347,12 @@ export default function ConsentScreen() {
           <Text
             style={[styles.body, { fontFamily: typography.fontFamily.regular }]}
           >
-            Leave off to keep 100% of your data only on this phone. Turn on if you may later set up an encrypted backup account in Settings (requires your email and a separate encryption passphrase).
+            Leave off to keep 100% of your data only on this phone. Turn on if you may later set up an encrypted backup account in Settings (requires your email and a separate encryption passphrase; our server still sees your email, hashed IP, ciphertext sizes, and timestamps).
+          </Text>
+          <Text
+            style={[styles.body, { fontFamily: typography.fontFamily.bold, marginTop: 6 }]}
+          >
+            If you lose both your passphrase and your recovery key, your cloud data cannot be recovered by us.
           </Text>
         </View>
 

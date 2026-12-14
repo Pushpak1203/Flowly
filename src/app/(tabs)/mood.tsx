@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Linking, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialIcons } from '@expo/vector-icons';
 import Animated, {
@@ -22,9 +22,29 @@ import { palette, radii, shadows, spacing, typography } from '../../theme/tokens
 
 const GROUNDING_DURATION = 120; // 2 minutes
 
+// verified 2026-12-14 against Ministry of Health releases
+const INDIA_MENTAL_HEALTH_HELPLINES = [
+  {
+    label: 'Tele-MANAS (24/7 Toll-Free)',
+    numberDisplay: '14416',
+    telUri: 'tel:14416',
+  },
+  {
+    label: 'Tele-MANAS Alternate (Toll-Free)',
+    numberDisplay: '1-800-891-4416',
+    telUri: 'tel:18008914416',
+  },
+  {
+    label: 'Emergency (Immediate Danger)',
+    numberDisplay: '112',
+    telUri: 'tel:112',
+  },
+] as const;
+
 export default function MoodScreen() {
   const { today, phase, cycleDay, cycleLength, periodLength, accent } = usePhase();
   const periods = useFlowlyStore((s) => s.periods);
+  const showFertileWindow = useFlowlyStore((s) => s.showFertileWindow);
   const dailyLogs = useFlowlyStore((s) => s.dailyLogs);
   const setMood = useFlowlyStore((s) => s.setMood);
   const showToast = useFlowlyStore((s) => s.showToast);
@@ -317,7 +337,9 @@ export default function MoodScreen() {
                   { color: accent.onTint, fontFamily: typography.fontFamily.semiBold },
                 ]}
               >
-                {accent.shortLabel}
+                {!showFertileWindow && phase === 'ovulation'
+                  ? 'Mid-cycle'
+                  : accent.shortLabel}
               </Text>
             </View>
           </View>
@@ -374,12 +396,30 @@ export default function MoodScreen() {
               <Text style={[styles.helplineTitle, { fontFamily: typography.fontFamily.bold }]}>
                 India National Mental Health Helpline (Tele-MANAS)
               </Text>
-              <Text style={[styles.helplineNumber, { fontFamily: typography.fontFamily.bold }]}>
-                [INDIA_HELPLINE_NUMBER_PENDING_CONFIRMATION]
-              </Text>
               <Text style={[styles.helplineSub, { fontFamily: typography.fontFamily.regular }]}>
-                Official toll-free 24/7 support service (awaiting operator confirmation before enabling call number). If you are in immediate danger, contact local emergency services.
+                Official Ministry of Health 24/7 toll-free support. Tap any number to call:
               </Text>
+              <View style={styles.helplineLinksCol}>
+                {INDIA_MENTAL_HEALTH_HELPLINES.map((item) => (
+                  <Pressable
+                    key={item.telUri}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Call ${item.label} at ${item.numberDisplay}`}
+                    onPress={() => Linking.openURL(item.telUri).catch(() => {})}
+                    style={styles.helplineCallBtn}
+                  >
+                    <MaterialIcons name="call" size={18} color={palette.primary} />
+                    <View style={styles.helplineBtnTextCol}>
+                      <Text style={[styles.helplineBtnLabel, { fontFamily: typography.fontFamily.semiBold }]}>
+                        {item.label}
+                      </Text>
+                      <Text style={[styles.helplineNumber, { fontFamily: typography.fontFamily.bold }]}>
+                        {item.numberDisplay}
+                      </Text>
+                    </View>
+                  </Pressable>
+                ))}
+              </View>
             </View>
             <Pressable
               accessibilityRole="button"
@@ -693,7 +733,31 @@ const styles = StyleSheet.create({
   },
   helplineNumber: {
     ...typography.labelLg,
-    color: palette.onSurface,
+    color: palette.primary,
+  },
+  helplineLinksCol: {
+    gap: 8,
+    marginTop: 4,
+  },
+  helplineCallBtn: {
+    minHeight: 48,
+    borderRadius: radii.default,
+    backgroundColor: palette.surfaceContainerLowest,
+    borderWidth: 1,
+    borderColor: palette.primaryContainer,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  helplineBtnTextCol: {
+    flex: 1,
+    gap: 1,
+  },
+  helplineBtnLabel: {
+    ...typography.bodySm,
+    color: palette.onSurfaceVariant,
   },
   helplineSub: {
     ...typography.bodySm,

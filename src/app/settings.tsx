@@ -47,6 +47,8 @@ export default function SettingsScreen() {
   const defaultPeriodLength = useFlowlyStore((s) => s.defaultPeriodLength);
   const periods = useFlowlyStore((s) => s.periods);
   const dailyLogs = useFlowlyStore((s) => s.dailyLogs);
+  const showFertileWindow = useFlowlyStore((s) => s.showFertileWindow);
+  const setShowFertileWindow = useFlowlyStore((s) => s.setShowFertileWindow);
   const completedSwaps = useFlowlyStore((s) => s.completedSwaps);
   const hasCompletedOnboarding = useFlowlyStore(
     (s) => s.hasCompletedOnboarding
@@ -111,6 +113,7 @@ export default function SettingsScreen() {
         periods,
         dailyLogs,
         reminderSettings,
+        showFertileWindow,
         completedSwaps,
       });
       showToast(
@@ -520,6 +523,30 @@ export default function SettingsScreen() {
               )}
             </View>
           )}
+        </View>
+
+        {/* Cycle Display Preferences */}
+        <View style={styles.card}>
+          <View style={styles.cardTop}>
+            <View style={styles.iconTitleRow}>
+              <View style={[styles.iconCircle, { backgroundColor: palette.goldFixed }]}>
+                <MaterialIcons name="wb-sunny" size={22} color={palette.goldDeep} />
+              </View>
+              <View style={styles.cardLabelCol}>
+                <Text style={[styles.cardTitle, { fontFamily: typography.fontFamily.semiBold }]}>
+                  Show estimated fertile window (not for contraception)
+                </Text>
+                <Text style={[styles.cardSub, { fontFamily: typography.fontFamily.regular }]}>
+                  Off by default. When on, Calendar and Cycle Ring display mathematical mid-cycle estimates (never contraception or fertility advice).
+                </Text>
+              </View>
+            </View>
+            <RoseSwitch
+              value={showFertileWindow}
+              accessibilityLabel="Show estimated fertile window, not for contraception"
+              onValueChange={(next) => setShowFertileWindow(next)}
+            />
+          </View>
         </View>
 
         {/* Data Controls */}

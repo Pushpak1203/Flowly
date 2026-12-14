@@ -16,6 +16,7 @@ import { palette, radii, shadows, spacing, typography } from '../../theme/tokens
 
 export default function NutritionScreen() {
   const { phase, cycleDay, accent } = usePhase();
+  const showFertileWindow = useFlowlyStore((s) => s.showFertileWindow);
   const completedSwaps = useFlowlyStore((s) => s.completedSwaps);
   const toggleCravingSwap = useFlowlyStore((s) => s.toggleCravingSwap);
 
@@ -52,7 +53,10 @@ export default function NutritionScreen() {
                 { color: accent.accentDeep, fontFamily: typography.fontFamily.semiBold },
               ]}
             >
-              Day {cycleDay} • {accent.label}
+              Day {cycleDay} •{' '}
+              {!showFertileWindow && phase === 'ovulation'
+                ? 'Mid-Cycle Phase'
+                : accent.label}
             </Text>
           </View>
 

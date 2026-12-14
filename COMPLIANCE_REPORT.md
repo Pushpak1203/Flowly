@@ -301,9 +301,10 @@ Every placeholder below appears across `/legal/*.md`, `/legal/site/*.html`, and 
 
 ### C. Unsupported Claims, Prediction Qualifiers, Red Flags & Helpline
 - Full claim-by-claim log documented in [CLAIMS_REGISTER.md](./CLAIMS_REGISTER.md) with `needs professional review` placeholders (`[CLINICAL_REVIEWER_NAME]`, `[NUTRITION_REVIEWER_NAME]`).
-- Qualified cycle windows, `"Est. Ovulation Window"`, and `"Est. fertile*"` directly on-screen in [index.tsx](./src/app/(tabs)/index.tsx), [CycleRing.tsx](./src/components/CycleRing.tsx), and [calendar.tsx](./src/app/(tabs)/calendar.tsx) (`estimate based on your last N logged cycles; not contraception and not for fertility planning`).
-- Added static `"When to see a doctor"` red-flag cards to cycle screens (`index.tsx`, `calendar.tsx`) and pain relief (`relief.tsx`), flagged for `[CLINICAL_REVIEWER_NAME]`.
-- Added static non-triggered `"If you're struggling"` support card + modal on [mood.tsx](./src/app/(tabs)/mood.tsx) with placeholder `[INDIA_HELPLINE_NUMBER_PENDING_CONFIRMATION]` awaiting user confirmation of MoHFW Tele-MANAS (`14416` / `1800-891-4416`).
+- Hid all `"fertile"` / `"ovulation"` estimates behind an OFF-by-default Settings toggle (`"Show estimated fertile window (not for contraception)"`) in [settings.tsx](./src/app/settings.tsx), [CycleRing.tsx](./src/components/CycleRing.tsx), and [calendar.tsx](./src/app/(tabs)/calendar.tsx); when turned on, displays same-screen `"not contraception and not for fertility planning"` qualifiers.
+- Added static `"When to see a doctor"` red-flag cards to cycle screens (`index.tsx`, `calendar.tsx`) and pain relief (`relief.tsx`), flagged for `[CLINICAL_REVIEWER_NAME]` (unreviewed).
+- Added static non-triggered `"If you're struggling"` support card + modal on [mood.tsx](./src/app/(tabs)/mood.tsx) with tappable `tel:` links for MoHFW Tele-MANAS (`14416`, `1-800-891-4416`) and Emergency (`112`) (verified 2026-12-14 against Ministry of Health releases).
+- Added explicit `"If you lose both your passphrase and your recovery key, your cloud data cannot be recovered by us."` warning before enabling sync on [consent.tsx](./src/app/consent.tsx).
 - Audited sync key recovery: `unlockWithRecoveryKey` unwraps DEK locally; the server never receives a decryption key, so `"end-to-end encrypted"` stays verified alongside explicit server metadata visibility notes (`email, hashed IP, ciphertext sizes, timestamps, audit events`).
 
 ### D. Store Listing & Social Guidance

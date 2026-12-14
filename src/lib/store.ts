@@ -90,6 +90,7 @@ interface FlowlyStore extends PersistedFlowlyData {
     patch: Partial<ReminderSettings>,
     requestPermission?: boolean
   ) => Promise<NotificationSyncResult>;
+  setShowFertileWindow: (enabled: boolean) => Promise<void>;
   requestNotificationsManually: () => Promise<NotificationSyncResult>;
   resetAllData: () => Promise<void>;
   showToast: (msg: string) => void;
@@ -107,6 +108,7 @@ function toPersisted(state: FlowlyStore): PersistedFlowlyData {
     periods: state.periods,
     dailyLogs: state.dailyLogs,
     reminderSettings: state.reminderSettings,
+    showFertileWindow: state.showFertileWindow,
     completedSwaps: state.completedSwaps,
   };
 }
@@ -642,6 +644,12 @@ export const useFlowlyStore = create<FlowlyStore>((set, get) => ({
     );
     set({ notificationSync: syncRes });
     return syncRes;
+  },
+
+  setShowFertileWindow: async (enabled: boolean) => {
+    if (!get().consent?.coreProcessingAccepted) return;
+    set({ showFertileWindow: enabled });
+    await savePersistedData(toPersisted(get()));
   },
 
   requestNotificationsManually: async () => {

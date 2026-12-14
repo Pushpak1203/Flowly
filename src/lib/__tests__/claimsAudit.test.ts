@@ -5,6 +5,9 @@ const BANNED_PHRASES: RegExp[] = [
   /\bclinically proven\b/i,
   /\bdoctor[- ]approved\b/i,
   /\bmedically accurate\b/i,
+  /\bprofessionally reviewed\b/i,
+  /\bclinically reviewed\b/i,
+  /\breviewed by (?:a )?(?:doctor|clinician|physician)\b/i,
   /\bguaranteed\b/i,
   /\b100%\s*secure\b/i,
   /\b100%\s*private\b/i,
@@ -34,8 +37,8 @@ function collectUserFacingFiles(dir: string): string[] {
   return out;
 }
 
-describe('Phase 3 banned claims & dark-pattern text guard', () => {
-  it('contains no banned health, accuracy, or security phrases in user-facing files', () => {
+describe('Phase 3 banned claims, fertile-toggle & dark-pattern text guard', () => {
+  it('contains no banned health, accuracy, review, or security phrases in user-facing files', () => {
     const root = path.resolve(__dirname, '../../..');
     const files = [
       ...collectUserFacingFiles(path.join(root, 'src')),
@@ -70,5 +73,23 @@ describe('Phase 3 banned claims & dark-pattern text guard', () => {
     for (const m of matches) {
       expect(m[1]).not.toMatch(/period|cycle|menstrual|cramp|ovulation|symptom|pregnant/i);
     }
+  });
+
+  it('keeps fertile window estimate hidden behind an OFF-by-default Settings toggle and uses verified Tele-MANAS numbers', () => {
+    const root = path.resolve(__dirname, '../../..');
+    const storageSrc = fs.readFileSync(path.join(root, 'src/lib/storage.ts'), 'utf8');
+    const settingsSrc = fs.readFileSync(path.join(root, 'src/app/settings.tsx'), 'utf8');
+    const consentSrc = fs.readFileSync(path.join(root, 'src/app/consent.tsx'), 'utf8');
+    const moodSrc = fs.readFileSync(path.join(root, 'src/app/(tabs)/mood.tsx'), 'utf8');
+
+    expect(storageSrc).toContain('showFertileWindow: false');
+    expect(settingsSrc).toContain('Show estimated fertile window (not for contraception)');
+    expect(consentSrc).toContain(
+      'If you lose both your passphrase and your recovery key, your cloud data cannot be recovered by us.'
+    );
+    expect(moodSrc).toContain('14416');
+    expect(moodSrc).toContain('1-800-891-4416');
+    expect(moodSrc).toContain('112');
+    expect(moodSrc).not.toContain('1-800-91-4416');
   });
 });

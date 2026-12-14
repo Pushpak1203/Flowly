@@ -41,6 +41,7 @@ export default function HomeScreen() {
   } = usePhase();
 
   const prediction = useFlowlyStore((s) => s.prediction);
+  const showFertileWindow = useFlowlyStore((s) => s.showFertileWindow);
   const todayLog = useFlowlyStore((s) => s.dailyLogs[today]);
   const logPeriodStarted = useFlowlyStore((s) => s.logPeriodStarted);
   const logPeriodEnded = useFlowlyStore((s) => s.logPeriodEnded);
@@ -148,6 +149,7 @@ export default function HomeScreen() {
             periodLength={periodLength}
             ovulationDay={ovulationDay}
             phase={phase}
+            showFertileWindow={showFertileWindow}
           />
 
           <View style={styles.predictionWrap}>

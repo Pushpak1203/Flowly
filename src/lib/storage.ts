@@ -62,6 +62,7 @@ export interface PersistedFlowlyData {
   periods: PeriodRecord[];
   dailyLogs: Record<string, DailyLog>;
   reminderSettings: ReminderSettings;
+  showFertileWindow: boolean;
   completedSwaps: string[];
 }
 
@@ -92,6 +93,7 @@ export const INITIAL_PERSISTED_DATA: PersistedFlowlyData = {
   periods: [],
   dailyLogs: {},
   reminderSettings: DEFAULT_REMINDER_SETTINGS,
+  showFertileWindow: false,
   completedSwaps: [],
 };
 
@@ -161,6 +163,7 @@ function normalizePersistedData(
       ...DEFAULT_REMINDER_SETTINGS,
       ...(parsed.reminderSettings ?? {}),
     },
+    showFertileWindow: Boolean(parsed.showFertileWindow),
     completedSwaps: Array.isArray(parsed.completedSwaps)
       ? parsed.completedSwaps
       : [],

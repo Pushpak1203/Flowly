@@ -31,6 +31,7 @@ export default function CalendarScreen() {
   const { today, accent } = usePhase();
   const periods = useFlowlyStore((s) => s.periods);
   const prediction = useFlowlyStore((s) => s.prediction);
+  const showFertileWindow = useFlowlyStore((s) => s.showFertileWindow);
   const dailyLogs = useFlowlyStore((s) => s.dailyLogs);
 
   const [currentMonth, setCurrentMonth] = useState<Date>(() =>
@@ -173,7 +174,10 @@ export default function CalendarScreen() {
                 prediction.averagePeriodLength
               );
               const isFertile =
-                !isLoggedPeriod && !isPredicted && dayInfo.isFertileDay;
+                showFertileWindow &&
+                !isLoggedPeriod &&
+                !isPredicted &&
+                dayInfo.isFertileDay;
               const dayLog = dailyLogs[dateStr];
               const hasNotesOrSymptoms = Boolean(
                 dayLog &&
@@ -264,12 +268,14 @@ export default function CalendarScreen() {
                 Predicted
               </Text>
             </View>
-            <View style={styles.legendItem}>
-              <View style={[styles.legendDot, { backgroundColor: palette.secondaryFixed }]} />
-              <Text style={[styles.legendText, { fontFamily: typography.fontFamily.semiBold }]}>
-                Est. fertile*
-              </Text>
-            </View>
+            {showFertileWindow && (
+              <View style={styles.legendItem}>
+                <View style={[styles.legendDot, { backgroundColor: palette.secondaryFixed }]} />
+                <Text style={[styles.legendText, { fontFamily: typography.fontFamily.semiBold }]}>
+                  Est. fertile*
+                </Text>
+              </View>
+            )}
             <View style={styles.legendItem}>
               <View
                 style={[
@@ -282,9 +288,11 @@ export default function CalendarScreen() {
               </Text>
             </View>
           </View>
-          <Text style={[styles.fertileNote, { fontFamily: typography.fontFamily.regular }]}>
-            *Estimated fertile and ovulation days are mathematical estimates only—not contraception and not for fertility planning.
-          </Text>
+          {showFertileWindow && (
+            <Text style={[styles.fertileNote, { fontFamily: typography.fontFamily.regular }]}>
+              *Estimated fertile and ovulation days are mathematical estimates only—not contraception and not for fertility planning.
+            </Text>
+          )}
         </View>
 
         {/* Insight Strip Card */}
@@ -354,7 +362,11 @@ export default function CalendarScreen() {
               </Text>
               <Text style={[styles.sheetMeta, { fontFamily: typography.fontFamily.regular }]}>
                 Day {selectedPhase.cycleDay} •{' '}
-                {selectedPhase.isPeriodDay ? 'Period' : selectedPhase.phase}
+                {selectedPhase.isPeriodDay
+                  ? 'Period'
+                  : !showFertileWindow && selectedPhase.phase === 'ovulation'
+                    ? 'Mid-cycle'
+                    : selectedPhase.phase}
               </Text>
             </View>
             <View style={styles.editPill}>

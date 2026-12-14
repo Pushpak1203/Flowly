@@ -9,11 +9,12 @@ interface CycleRingProps {
   periodLength: number;
   ovulationDay: number;
   phase: CyclePhase;
+  showFertileWindow?: boolean;
 }
 
 /**
  * Multi-phase SVG Cycle Ring matching Stitch Home Dashboard:
- * Menstrual (#E8607A), Follicular (#8FB996), Ovulation (#F2C56B), Luteal (#FF8A7A)
+ * Menstrual (#E8607A), Follicular (#8FB996), optional Ovulation (#F2C56B), Luteal (#FF8A7A)
  * with a live day marker dot positioned around the circumference.
  */
 export function CycleRing({
@@ -22,6 +23,7 @@ export function CycleRing({
   periodLength,
   ovulationDay,
   phase,
+  showFertileWindow = false,
 }: CycleRingProps) {
   const size = 236;
   const center = size / 2;
@@ -38,12 +40,18 @@ export function CycleRing({
   const ovulationDays = Math.max(1, ovulEnd - ovulStart + 1);
   const lutealDays = Math.max(1, safeLen - ovulEnd);
 
-  const segments = [
-    { days: menstrualDays, color: palette.rose },
-    { days: follicularDays, color: palette.sage },
-    { days: ovulationDays, color: palette.gold },
-    { days: lutealDays, color: palette.coral },
-  ];
+  const segments = showFertileWindow
+    ? [
+        { days: menstrualDays, color: palette.rose },
+        { days: follicularDays, color: palette.sage },
+        { days: ovulationDays, color: palette.gold },
+        { days: lutealDays, color: palette.coral },
+      ]
+    : [
+        { days: menstrualDays, color: palette.rose },
+        { days: follicularDays + ovulationDays, color: palette.sage },
+        { days: lutealDays, color: palette.coral },
+      ];
 
   let offsetAcc = 0;
   const renderedArcs = segments.map((seg, idx) => {
@@ -73,12 +81,18 @@ export function CycleRing({
   const dotX = center + radius * Math.cos(angleRad);
   const dotY = center + radius * Math.sin(angleRad);
   const accent = phaseAccents[phase];
+  const displayPhaseLabel =
+    phase === 'ovulation'
+      ? showFertileWindow
+        ? 'Est. Ovulation Window'
+        : 'Mid-cycle Phase'
+      : accent.label;
 
   return (
     <View
       style={styles.container}
       accessible
-      accessibilityLabel={`${accent.label}, Day ${cycleDay} of ${cycleLength}-day cycle`}
+      accessibilityLabel={`${displayPhaseLabel}, Day ${cycleDay} of ${cycleLength}-day cycle`}
     >
       <Svg
         width={size}
@@ -113,7 +127,7 @@ export function CycleRing({
               { color: accent.onTint, fontFamily: typography.fontFamily.bold },
             ]}
           >
-            {phase === 'ovulation' ? 'Est. Ovulation Window' : accent.label}
+            {displayPhaseLabel}
           </Text>
         </View>
         <Text
