@@ -6,6 +6,7 @@ import { router } from 'expo-router';
 import { format } from 'date-fns';
 import * as Haptics from 'expo-haptics';
 import { CycleRing } from '../../components/CycleRing';
+import { MedicalDisclaimerBanner } from '../../components/MedicalDisclaimerBanner';
 import { TopBar } from '../../components/TopBar';
 import { DayLogBottomSheet } from '../../features/tracking/DayLogBottomSheet';
 import { parseCalendarDate } from '../../lib/prediction';
@@ -361,6 +362,8 @@ export default function HomeScreen() {
             {isCurrentlyOnPeriod ? 'Log period ended' : 'Log period started'}
           </Text>
         </Pressable>
+
+        <MedicalDisclaimerBanner />
       </ScrollView>
 
       <DayLogBottomSheet

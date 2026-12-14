@@ -57,6 +57,18 @@ export default function RootLayout() {
                   name="privacy"
                   options={{ animation: 'slide_from_right' }}
                 />
+                <Stack.Screen
+                  name="privacy-policy"
+                  options={{ animation: 'slide_from_right' }}
+                />
+                <Stack.Screen
+                  name="terms"
+                  options={{ animation: 'slide_from_right' }}
+                />
+                <Stack.Screen
+                  name="medical-disclaimer"
+                  options={{ animation: 'slide_from_right' }}
+                />
               </Stack>
             ) : (
               <View style={styles.splashFill} />

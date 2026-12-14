@@ -12,6 +12,7 @@ import {
   subMonths,
 } from 'date-fns';
 import * as Haptics from 'expo-haptics';
+import { MedicalDisclaimerBanner } from '../../components/MedicalDisclaimerBanner';
 import { TopBar } from '../../components/TopBar';
 import { DayLogBottomSheet } from '../../features/tracking/DayLogBottomSheet';
 import { getPhaseForDate } from '../../lib/phase';
@@ -372,6 +373,8 @@ export default function CalendarScreen() {
             ) : null}
           </View>
         </Pressable>
+
+        <MedicalDisclaimerBanner />
       </ScrollView>
 
       <DayLogBottomSheet

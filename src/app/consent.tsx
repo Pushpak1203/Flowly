@@ -13,6 +13,7 @@ import { router } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import { BotanicalIllustration } from '../components/Illustrations';
 import { RoseSwitch } from '../components/RoseSwitch';
+import { POLICY_WHAT_CHANGED } from '../content/legal';
 import { CURRENT_POLICY_VERSION } from '../lib/storage';
 import { useFlowlyStore } from '../lib/store';
 import { palette, radii, shadows, spacing, typography } from '../theme/tokens';
@@ -226,6 +227,26 @@ export default function ConsentScreen() {
           >
             Every choice starts off. Turn on only what you want—you can change or withdraw consent anytime in Settings &gt; Privacy &amp; Consent.
           </Text>
+          {isPolicyUpdate && (
+            <View style={styles.updateBox}>
+              <Text
+                style={[
+                  styles.updateTitle,
+                  { fontFamily: typography.fontFamily.bold },
+                ]}
+              >
+                What changed in {CURRENT_POLICY_VERSION}
+              </Text>
+              <Text
+                style={[
+                  styles.updateText,
+                  { fontFamily: typography.fontFamily.regular },
+                ]}
+              >
+                {POLICY_WHAT_CHANGED}
+              </Text>
+            </View>
+          )}
         </View>
 
         {/* 1. Required: On-device cycle processing */}
@@ -341,6 +362,65 @@ export default function ConsentScreen() {
           >
             No analytics or ad trackers: Flowly includes zero analytics SDKs and never sells or shares your health data.
           </Text>
+        </View>
+
+        {/* Legal documents prior to consent */}
+        <View style={styles.legalLinksCard}>
+          <Text
+            style={[
+              styles.legalHeading,
+              { fontFamily: typography.fontFamily.bold },
+            ]}
+          >
+            Read our policies before continuing
+          </Text>
+          <View style={styles.legalRow}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Read Privacy Policy"
+              onPress={() => router.push('/privacy-policy')}
+              style={styles.legalChipBtn}
+            >
+              <Text
+                style={[
+                  styles.legalChipText,
+                  { fontFamily: typography.fontFamily.bold },
+                ]}
+              >
+                Privacy Policy
+              </Text>
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Read Terms of Service"
+              onPress={() => router.push('/terms')}
+              style={styles.legalChipBtn}
+            >
+              <Text
+                style={[
+                  styles.legalChipText,
+                  { fontFamily: typography.fontFamily.bold },
+                ]}
+              >
+                Terms of Service
+              </Text>
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Read Medical Disclaimer"
+              onPress={() => router.push('/medical-disclaimer')}
+              style={styles.legalChipBtn}
+            >
+              <Text
+                style={[
+                  styles.legalChipText,
+                  { fontFamily: typography.fontFamily.bold },
+                ]}
+              >
+                Medical Disclaimer
+              </Text>
+            </Pressable>
+          </View>
         </View>
 
         <Pressable
@@ -525,5 +605,49 @@ const styles = StyleSheet.create({
     ...typography.labelLg,
     color: palette.onPrimary,
     textAlign: 'center',
+  },
+  updateBox: {
+    backgroundColor: palette.primaryFixed,
+    borderRadius: radii.default,
+    padding: spacing.md,
+    gap: 4,
+    marginTop: 4,
+  },
+  updateTitle: {
+    ...typography.labelMd,
+    color: palette.onPrimaryFixedVariant,
+  },
+  updateText: {
+    ...typography.bodySm,
+    color: palette.onPrimaryFixedVariant,
+    lineHeight: 19,
+  },
+  legalLinksCard: {
+    backgroundColor: palette.surfaceContainerLowest,
+    borderRadius: radii.lg,
+    padding: spacing.md,
+    gap: 10,
+    ...shadows.soft,
+  },
+  legalHeading: {
+    ...typography.labelMd,
+    color: palette.onSurface,
+  },
+  legalRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  legalChipBtn: {
+    minHeight: 48,
+    paddingHorizontal: 14,
+    borderRadius: radii.full,
+    backgroundColor: palette.primaryFixed,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  legalChipText: {
+    ...typography.labelMd,
+    color: palette.onPrimaryFixedVariant,
   },
 });

@@ -1,6 +1,6 @@
 # Flowly Compliance & Privacy Audit Report
 
-**Status:** Phase 1 Complete (Awaiting User Approval for Phase 2)  
+**Status:** Phase 1 Fixes + Phase 2 Legal Pages Complete (Awaiting User Approval for Phase 3)  
 **Audit Date:** December 14, 2026  
 **Primary Jurisdiction:** India (Digital Personal Data Protection Act, 2023; CCPA Guidelines for Prevention and Regulation of Dark Patterns, 2023)  
 **Secondary Design Target:** GDPR extensibility; Google Play Android distribution & Expo Go testing  
@@ -204,11 +204,79 @@ Other accessibility items observed for Phase 5:
 
 ---
 
-## Placeholders & Open Decisions Needed Before/During Phases 2–6
+## Phase 1 Fixes Record (Committed as `Phase 1 fixes`)
 
-Please confirm these items (placeholders will be marked `[PLACEHOLDER]` until filled):
-1. **Legal Entity & Contacts:** `[COMPANY_LEGAL_NAME]`, `[COMPANY_REGISTERED_ADDRESS]`, `[PRIVACY_CONTACT_EMAIL]`, `[GRIEVANCE_OFFICER_NAME]`, `[GRIEVANCE_OFFICER_EMAIL]`.
-2. **Public Hosting URLs:** `[PUBLIC_PRIVACY_POLICY_URL]`, `[PUBLIC_TERMS_URL]`, `[PUBLIC_DELETE_ACCOUNT_URL]`, `[SYNC_API_BASE_URL]`.
-3. **Age Policy Decision (DPDP Act Sec. 9):** *Resolved for v1:* Self-declared **18+ gate** (no DOB/age collected); under-18 parental-consent flow deferred to future release.
-4. **Web Target Decision (`app.json`):** *Resolved:* `"web"` removed from `app.json` and `package.json` (Android-first; Cookie Policy out of scope).
-5. **Cloud Deletion & Backup SLA:** Confirm whether `"immediate hard delete from live DB + 30-day rolling encrypted snapshot aging"` fits your operational SLA.
+1. **CSPRNG Source Verification (`client-crypto/src/random.ts`):**
+   - Local state key (`generateDek()` -> `LOCAL_KEY_ALIAS`), sync DEK (`generateDek()`), recovery key (`generateRecoveryKey()`), and XChaCha20-Poly1305 nonces (`encryptRecord()`) all use `randomBytes()` in `client-crypto/src/random.ts`.
+   - Updated `client-crypto/src/random.ts` to prefer `expoCrypto.getRandomValues(new Uint8Array(length))` first (`expo-crypto` `~58.0.9`, already installed in `package.json`), which calls native `ExpoCrypto.getRandomValues` (Android `SecureRandom` / iOS `SecRandomCopyBytes`) directly on Hermes in both Expo Go and EAS release APK builds—bypassing even `getRandomBytes()`'s `__DEV__` remote-debugger fallback. Falls back to `globalThis.crypto.getRandomValues` in pure Node/Jest environments where native `expo-crypto` is not loaded.
+2. **Encrypted Vault Recovery Screen (`src/lib/storage.ts`, `src/lib/store.ts`, `src/app/recovery.tsx`, `src/app/index.tsx`, `src/app/(tabs)/_layout.tsx`):**
+   - Added typed `StorageDecryptionError` (`'missing_key' | 'corrupt_blob'`). `loadPersistedData()` no longer falls back to `INITIAL_PERSISTED_DATA` or overwrites `@flowly/state/v2` if decryption fails when `v2` is present.
+   - `hydrate()` catches `StorageDecryptionError`, sets `recoveryError` in Zustand, leaves `v2` untouched, and `IndexGate` / `TabsLayout` redirect to `/recovery`.
+   - `recovery.tsx` explains why reading failed and provides **"Try again"** plus a separate confirmed **"Erase and start fresh"** modal (`eraseCorruptLocalDataAndReset`).
+3. **Required Local Processing Consent Withdrawal (`src/lib/store.ts`, `src/app/privacy.tsx`, `src/app/(tabs)/_layout.tsx`):**
+   - Withdrawing `coreProcessingAccepted` immediately resets computed predictions, cancels all scheduled local notifications, clears `remindersAccepted` if active, logs out sync sessions if active, blocks all tracking/onboarding mutations (`completeOnboarding`, `logPeriodStarted`, `logPeriodEnded`, `upsertDailyLog`, `updateReminderSettings`), and redirects to `/consent`.
+   - The withdrawal confirmation modal in `privacy.tsx` explains exactly what stops and offers both **"Withdraw & stop processing"** and confirmed **"Delete all my local data now"**.
+4. **Cloud Sync Consent Withdrawal & Hard Account Deletion (`src/lib/store.ts`, `src/app/privacy.tsx`, `src/app/settings.tsx`):**
+   - Withdrawing `syncAccepted` while signed in opens a withdrawal modal explaining that signing out keeps previously uploaded encrypted records on the server until deleted, and offers **"Delete my cloud data now"** (re-authenticates via email/password + `"DELETE"` confirmation and calls `syncClient.deleteCloudAccount` -> `DELETE /v1/account`) alongside **"Sign out only (cloud data stays)"**.
+   - If the user chooses `"Sign out only"`, `Privacy & Consent` and `Settings` show a persistent `"Cloud data remains until deleted"` banner with a direct **"Delete my cloud data now"** action.
+5. **Storage & Crypto Tests (`src/lib/__tests__/storageMigration.test.ts`):**
+   - Removed the `expo-crypto` mock completely (`randomBytes` runs real `globalThis.crypto.getRandomValues` under Node/Jest).
+   - Non-crypto native RN/Expo import shims remaining in `storageMigration.test.ts` (`@react-native-async-storage/async-storage`, `expo-file-system`, `expo-sharing`, `expo-secure-store`, `expo-notifications`, `react-native`, `expo/virtual/env`) exist solely so top-level module imports resolve in Jest's `node` testEnvironment while testing real storage/store logic via in-memory stores.
+   - Added a test verifying `savePersistedData` ciphertext decrypts directly via `@noble/ciphers/chacha.js` `xchacha20poly1305` (zero mocked crypto), plus tests for `StorageDecryptionError`, `hydrate` recovery state, core-consent mutation blocking, and sync-withdrawal hard deletion vs retained-notice flows.
+
+---
+
+## Phase 2 Implementation Record (Legal Pages & Disclaimers)
+
+- **Structured Source & Markdown Exports:** Created `src/content/legal.ts` and exported matching Markdown files `/legal/privacy-policy.md`, `/legal/terms-of-service.md`, `/legal/medical-disclaimer.md`, plus Google Play Data Safety draft `/legal/play-data-safety-draft.md`.
+- **Static Tracker-Free Hosted HTML Site (`/legal/site/`):** Generated `index.html`, `privacy-policy.html`, `terms-of-service.html`, and `medical-disclaimer.html` with inline CSS only (zero JavaScript, zero cookies, zero analytics, zero external fonts/images).
+- **In-App Routes & Banners:** Added Expo Router routes `/privacy-policy`, `/terms`, and `/medical-disclaimer` via shared `src/components/LegalDocumentScreen.tsx`; linked them from `/consent` (prior to acceptance), `Settings`, `Settings > Privacy & Consent`, and the Optional Encrypted Sync setup modal. Added `MedicalDisclaimerBanner` linking to `/medical-disclaimer` across all 5 core tabs (`index.tsx`, `calendar.tsx`, `relief.tsx`, `mood.tsx`, `nutrition.tsx`).
+- **Policy Version Bump & Re-Consent:** Bumped `CURRENT_POLICY_VERSION` to `'2026-12-14-v2'` and added a `"What changed"` notice on `/consent` whenever an existing consent record predates `'2026-12-14-v2'`.
+
+---
+
+## CLAIMS TRACE (Phase 2 Legal & Data-Handling Statements -> Code Proof)
+
+| Policy / UI Claim | Verified File & Line Evidence |
+| :--- | :--- |
+| Flowly asks an 18+ yes/no question locally, stores only `{ isAdultDeclared: true, declaredAt }`, never collects DOB or exact age, and stores nothing on under-18 selection. | `src/app/consent.tsx:57-196`; `src/lib/storage.ts:41-44` (`AgeGateRecord`). |
+| Cycle defaults, period history, daily logs (`flow`, `symptoms`, `mood`, `painLevel`, `notes`), reminder settings, and craving swaps power local features without requiring an account. | `src/lib/storage.ts:21-65`; `src/app/onboarding.tsx:70-76`; `src/features/tracking/DayLogBottomSheet.tsx:168-300`; `src/app/(tabs)/relief.tsx:117-146`; `src/app/(tabs)/mood.tsx:110-156`; `src/app/(tabs)/nutrition.tsx:19, 226-232`. |
+| Local `@flowly/state/v2` health entries, notes, and consent are encrypted on-device with `XChaCha20-Poly1305` and a 256-bit key held in `expo-secure-store` (`flowly_local_state_key_v1`); `android.allowBackup` is `false`. | `src/lib/storage.ts:68-73, 169-202, 269-287`; `client-crypto/src/records.ts:38-59`; `app.json:19` (`"allowBackup": false`). |
+| Decrypting failure (`@flowly/state/v2` missing key or corrupted blob) shows a recovery screen (`Try again` / `Erase and start fresh`) instead of starting blank or overwriting. | `src/lib/storage.ts:182-270`; `src/lib/store.ts:144-164`; `src/app/recovery.tsx:14-141`; `src/app/index.tsx:28-30`. |
+| Flowly includes zero ad SDKs, zero analytics SDKs, zero crash reporters, zero remote push tokens, and `expo-updates` is not installed. | `package.json:13-49`; `src/features/reminders/notifications.ts:1-215` (local `scheduleNotificationAsync` only; zero push token calls); `Select-String` returned 0 matches for `expo-updates`/`getExpoPushTokenAsync`. |
+| When cloud sync is enabled, raw login password is never sent (HKDF `deriveAuthSecret` on device), and records are encrypted on-device (`DEK` in `expo-secure-store`, `KEK` via Argon2id+HKDF from E2EE passphrase) before upload; server stores only wrapped key envelopes and `ciphertext`/`nonce`. | `client-crypto/src/keys.ts:41-83, 102-238`; `client-sdk/src/client.ts:205-291, 407-500`; `server/src/routes/sync.ts:34-69, 87-140`; `server/src/db/schema.ts:92-130`. |
+| Server still sees email, HMAC-hashed IP (`ipHash`), encrypted record IDs/timestamps/sizes, device labels, sync timing, and audit event types; request bodies/tokens/ciphertexts are redacted and emails masked in Pino logs. | `server/src/db/schema.ts:21-56, 112-142`; `server/src/app.ts:27-30, 94-109`; `server/src/logger.ts`; `server/src/routes/auth.ts:13`. |
+| Optional server HIBP check (only when `HIBP_ENABLED=true`) sends 5-hex SHA-1 prefix of the client auth secret; optional alert webhook (only when `ALERT_WEBHOOK_URL` set) sends `{ type, userId, ipHash }` only. | `server/src/security/breachedPasswords.ts:27-60`; `server/src/security/alerts.ts:16-43`; `server/src/config.ts:25-30`. |
+| Granular consents start unticked; withdrawing core processing halts mutations/predictions/alerts and offers local deletion; withdrawing sync signs out and offers hard delete via `DELETE /v1/account`; JSON export available locally and via `/v1/account/export`. | `src/app/consent.tsx:35-38`; `src/lib/store.ts:242-360`; `src/app/privacy.tsx:57-115, 240-540`; `client-sdk/src/client.ts:659-676`; `server/src/routes/account.ts:21-108`; `src/lib/storage.ts:320-354`. |
+| Hosted static legal HTML pages (`/legal/site/*.html`) load no external fonts, scripts, images, cookies, or trackers. | `legal/site/index.html`, `legal/site/privacy-policy.html`, `legal/site/terms-of-service.html`, `legal/site/medical-disclaimer.html` (verified inline `<style>` only, zero `<script>`, zero external `http/https` asset links). |
+
+---
+
+## NEEDS LEGAL REVIEW
+
+The following items are implemented cleanly as technical/structural drafts and **require qualified legal counsel review** before Google Play submission:
+1. **DPDP Act 2023 & Child/Adult Age Policy:** Confirm that restricting Flowly to self-declared **18+ only** (with immediate exit and zero data stored for under-18 selections) meets DPDP Act 2023 Section 9 expectations without DOB collection, and verify notice wording for Grievance Redressal (`Section 13`) and Breach Notification (`Section 8(6)`).
+2. **Jurisdiction, Governing Law, and Liability Clauses:** Fill `[GOVERNING_LAW_AND_COURTS]` and review limitation-of-liability / warranty waivers under Indian Contract Act & Consumer Protection Act (CCPA) rules in `legal/terms-of-service.md`.
+3. **Retention Periods & Deletion SLA:** Confirm concrete numbers for `[RETENTION_PERIODS]` (active accounts, inactive accounts, security `audit_events`, and rolling database backups) and `[DELETION_SLA_DAYS]` in `legal/privacy-policy.md`.
+4. **Medical Device Boundary & Disclaimers:** Verify that India CDSCO / app-store software-as-a-medical-device (SaMD) wellness carve-outs are satisfied by `legal/medical-disclaimer.md` and UI wording (especially `"High/Medium/Low confidence"` and irregularity `"consider consulting a doctor"` notes).
+5. **Cross-Border Transfers & Hosting:** Confirm `[HOSTING_PROVIDER_AND_REGION]` (e.g., AWS `ap-south-1` Mumbai), whether optional `HIBP_ENABLED` or `ALERT_WEBHOOK_URL` transfers metadata outside India, and whether GDPR Articles 6/9 disclosures are needed at launch.
+
+---
+
+## Placeholders Required Before Release
+
+Every placeholder below appears across `/legal/*.md`, `/legal/site/*.html`, and `src/content/legal.ts` and must be replaced before public hosting:
+1. `[COMPANY_LEGAL_NAME]`
+2. `[CONTACT_EMAIL]`
+3. `[GRIEVANCE_OFFICER_NAME_AND_EMAIL]`
+4. `[REGISTERED_ADDRESS]`
+5. `[HOSTING_PROVIDER_AND_REGION]`
+6. `[GOVERNING_LAW_AND_COURTS]`
+7. `[DELETION_SLA_DAYS]`
+8. `[RETENTION_PERIODS]`
+
+*(Additional deployment config placeholders from Phase 0: `[PUBLIC_PRIVACY_POLICY_URL]`, `[PUBLIC_TERMS_URL]`, `[PUBLIC_DELETE_ACCOUNT_URL]`, `[SYNC_API_BASE_URL]`.)*
+
+### Resolved Decisions
+- **Age Policy (DPDP Act Sec. 9):** Self-declared **18+ gate** (no DOB/age collected); under-18 parental-consent branch deferred to a future release.
+- **Web Target (`app.json`):** Removed `"web"` and `"web"` npm script; Android-first only; Cookie Policy & banner out of scope.

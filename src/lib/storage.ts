@@ -13,6 +13,7 @@ import {
   ExpoSecureStoreAdapter,
   SecureKeyValueStore,
 } from '../../client-sdk/src/secureStore';
+import { POLICY_VERSION } from '../content/legal';
 import { PeriodRecord } from './prediction';
 
 export type FlowLevel = 'Light' | 'Medium' | 'Heavy';
@@ -36,7 +37,7 @@ export interface ReminderSettings {
   reliefReminderEnabled: boolean;
 }
 
-export const CURRENT_POLICY_VERSION = '2026-12-14-v1';
+export const CURRENT_POLICY_VERSION = POLICY_VERSION;
 
 export interface AgeGateRecord {
   isAdultDeclared: boolean;

@@ -12,6 +12,7 @@ import { MaterialIcons } from '@expo/vector-icons';
 import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
 import * as Haptics from 'expo-haptics';
 import { BotanicalIllustration } from '../../components/Illustrations';
+import { MedicalDisclaimerBanner } from '../../components/MedicalDisclaimerBanner';
 import { RoseSlider } from '../../components/RoseSlider';
 import { TopBar } from '../../components/TopBar';
 import { BreathingExerciseModal } from '../../features/relief/BreathingExerciseModal';
@@ -290,6 +291,8 @@ export default function ReliefScreen() {
             </Text>
           </View>
         </Pressable>
+
+        <MedicalDisclaimerBanner />
       </ScrollView>
 
       <BreathingExerciseModal

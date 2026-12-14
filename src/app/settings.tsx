@@ -565,17 +565,64 @@ export default function SettingsScreen() {
           </View>
         </View>
 
+        {/* Legal & Medical Documents */}
+        <View style={styles.card}>
+          <Text style={[styles.cardTitle, { fontFamily: typography.fontFamily.bold }]}>
+            Legal &amp; Medical Notices
+          </Text>
+          <View style={styles.dataButtons}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Read Privacy Policy"
+              onPress={() => router.push('/privacy-policy')}
+              style={styles.dataBtnNeutral}
+            >
+              <MaterialIcons name="description" size={19} color={palette.primary} />
+              <Text style={[styles.dataBtnNeutralText, { fontFamily: typography.fontFamily.semiBold }]}>
+                Privacy Policy
+              </Text>
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Read Terms of Service"
+              onPress={() => router.push('/terms')}
+              style={styles.dataBtnNeutral}
+            >
+              <MaterialIcons name="gavel" size={19} color={palette.primary} />
+              <Text style={[styles.dataBtnNeutralText, { fontFamily: typography.fontFamily.semiBold }]}>
+                Terms of Service
+              </Text>
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Read Medical Disclaimer"
+              onPress={() => router.push('/medical-disclaimer')}
+              style={styles.dataBtnNeutral}
+            >
+              <MaterialIcons name="health-and-safety" size={19} color={palette.primary} />
+              <Text style={[styles.dataBtnNeutralText, { fontFamily: typography.fontFamily.semiBold }]}>
+                Medical Disclaimer
+              </Text>
+            </Pressable>
+          </View>
+        </View>
+
         {/* Subtle Medical Disclaimer Card */}
-        <View style={styles.disclaimerCard}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Medical disclaimer summary. Tap to read full details."
+          onPress={() => router.push('/medical-disclaimer')}
+          style={styles.disclaimerCard}
+        >
           <MaterialIcons
             name="info-outline"
             size={19}
             color={palette.onSurfaceVariant}
           />
           <Text style={[styles.disclaimerText, { fontFamily: typography.fontFamily.regular }]}>
-            Flowly is designed for personal wellness tracking and cycle awareness. It is not intended to diagnose, treat, or replace professional medical advice. Always consult a healthcare provider with any health concerns.
+            Flowly is designed for personal wellness tracking and cycle awareness. Predictions are statistical estimates only—not for contraception, fertility planning, diagnosis, or medical treatment. Always consult a healthcare provider with any health concerns.
           </Text>
-        </View>
+        </Pressable>
       </ScrollView>
 
       <RoseTimePickerModal
@@ -666,6 +713,34 @@ export default function SettingsScreen() {
                 <Text style={[styles.purposeText, { fontFamily: typography.fontFamily.regular }]}>
                   Purpose: Stays on your phone to derive your local encryption key (KEK) so the server only stores ciphertext.
                 </Text>
+                <View style={styles.modalLegalRow}>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel="Read Privacy Policy before creating sync account"
+                    onPress={() => {
+                      setSyncModalOpen(false);
+                      router.push('/privacy-policy');
+                    }}
+                    style={styles.modalLegalBtn}
+                  >
+                    <Text style={[styles.modalLegalText, { fontFamily: typography.fontFamily.bold }]}>
+                      Privacy Policy
+                    </Text>
+                  </Pressable>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel="Read Terms of Service before creating sync account"
+                    onPress={() => {
+                      setSyncModalOpen(false);
+                      router.push('/terms');
+                    }}
+                    style={styles.modalLegalBtn}
+                  >
+                    <Text style={[styles.modalLegalText, { fontFamily: typography.fontFamily.bold }]}>
+                      Terms of Service
+                    </Text>
+                  </Pressable>
+                </View>
               </View>
             )}
 
@@ -1097,5 +1172,23 @@ const styles = StyleSheet.create({
   privacyLinkText: {
     ...typography.labelLg,
     color: palette.primary,
+  },
+  modalLegalRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+    marginTop: 4,
+  },
+  modalLegalBtn: {
+    minHeight: 48,
+    paddingHorizontal: 12,
+    borderRadius: radii.full,
+    backgroundColor: palette.primaryFixed,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  modalLegalText: {
+    ...typography.labelMd,
+    color: palette.onPrimaryFixedVariant,
   },
 });

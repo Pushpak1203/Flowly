@@ -11,6 +11,7 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
+import { MedicalDisclaimerBanner } from '../../components/MedicalDisclaimerBanner';
 import { TopBar } from '../../components/TopBar';
 import { MoodTrendChart } from '../../features/mood/MoodTrendChart';
 import { MoodId } from '../../lib/storage';
@@ -328,6 +329,8 @@ export default function MoodScreen() {
             currentPhase={phase}
           />
         </View>
+
+        <MedicalDisclaimerBanner />
       </ScrollView>
     </SafeAreaView>
   );

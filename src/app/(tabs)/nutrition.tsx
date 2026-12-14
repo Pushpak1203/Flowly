@@ -7,6 +7,7 @@ import {
   BotanicalIllustration,
   IllustrationKind,
 } from '../../components/Illustrations';
+import { MedicalDisclaimerBanner } from '../../components/MedicalDisclaimerBanner';
 import { TopBar } from '../../components/TopBar';
 import { useFlowlyStore } from '../../lib/store';
 import { usePhase } from '../../lib/usePhase';
@@ -230,6 +231,8 @@ export default function NutritionScreen() {
             {nutritionContent.disclaimer}
           </Text>
         </View>
+
+        <MedicalDisclaimerBanner />
       </ScrollView>
     </SafeAreaView>
   );

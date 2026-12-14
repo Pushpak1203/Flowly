@@ -349,6 +349,68 @@ export default function PrivacySettingsScreen() {
             </Pressable>
           )}
         </View>
+
+        {/* Legal & Medical Documents */}
+        <View style={styles.card}>
+          <Text
+            style={[
+              styles.cardTitle,
+              { fontFamily: typography.fontFamily.bold },
+            ]}
+          >
+            Legal &amp; Medical Policies
+          </Text>
+          <View style={styles.legalLinksCol}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Read Privacy Policy"
+              onPress={() => router.push('/privacy-policy')}
+              style={styles.legalLinkBtn}
+            >
+              <Text
+                style={[
+                  styles.legalLinkText,
+                  { fontFamily: typography.fontFamily.bold },
+                ]}
+              >
+                Privacy Policy
+              </Text>
+              <MaterialIcons name="chevron-right" size={20} color={palette.primary} />
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Read Terms of Service"
+              onPress={() => router.push('/terms')}
+              style={styles.legalLinkBtn}
+            >
+              <Text
+                style={[
+                  styles.legalLinkText,
+                  { fontFamily: typography.fontFamily.bold },
+                ]}
+              >
+                Terms of Service
+              </Text>
+              <MaterialIcons name="chevron-right" size={20} color={palette.primary} />
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Read Medical Disclaimer"
+              onPress={() => router.push('/medical-disclaimer')}
+              style={styles.legalLinkBtn}
+            >
+              <Text
+                style={[
+                  styles.legalLinkText,
+                  { fontFamily: typography.fontFamily.bold },
+                ]}
+              >
+                Medical Disclaimer
+              </Text>
+              <MaterialIcons name="chevron-right" size={20} color={palette.primary} />
+            </Pressable>
+          </View>
+        </View>
       </ScrollView>
 
       {/* Withdraw Core Processing Modal */}
@@ -898,5 +960,21 @@ const styles = StyleSheet.create({
     ...typography.bodySm,
     color: palette.onSurfaceVariant,
     lineHeight: 17,
+  },
+  legalLinksCol: {
+    gap: 8,
+  },
+  legalLinkBtn: {
+    minHeight: 48,
+    borderRadius: radii.default,
+    backgroundColor: palette.surfaceContainerLow,
+    paddingHorizontal: 14,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  legalLinkText: {
+    ...typography.labelLg,
+    color: palette.primary,
   },
 });
