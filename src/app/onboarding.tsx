@@ -3,6 +3,7 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
+  Switch,
   Text,
   View,
 } from 'react-native';
@@ -27,6 +28,8 @@ const REMINDER_DAYS: (1 | 2 | 3 | 4 | 5)[] = [1, 2, 3, 4, 5];
 
 export default function OnboardingScreen() {
   const completeOnboarding = useFlowlyStore((s) => s.completeOnboarding);
+  const updateConsent = useFlowlyStore((s) => s.updateConsent);
+  const consent = useFlowlyStore((s) => s.consent);
   const showToast = useFlowlyStore((s) => s.showToast);
 
   const defaultStart = formatCalendarDate(addDays(new Date(), -14));
@@ -37,6 +40,7 @@ export default function OnboardingScreen() {
   const [unsureCycle, setUnsureCycle] = useState(false);
   const [periodLength, setPeriodLength] = useState(DEFAULT_PERIOD_LENGTH);
   const [unsurePeriod, setUnsurePeriod] = useState(false);
+  const [enablePeriodAlert, setEnablePeriodAlert] = useState(false);
   const [reminderDays, setReminderDays] = useState<1 | 2 | 3 | 4 | 5>(2);
   const [activeStep, setActiveStep] = useState<1 | 2 | 3 | 4>(1);
   const [calendarOpen, setCalendarOpen] = useState(false);
@@ -67,10 +71,15 @@ export default function OnboardingScreen() {
     const chosenCycle = unsureCycle ? DEFAULT_CYCLE_LENGTH : cycleLength;
     const chosenPeriod = unsurePeriod ? DEFAULT_PERIOD_LENGTH : periodLength;
 
+    if (enablePeriodAlert && !consent?.remindersAccepted) {
+      await updateConsent({ remindersAccepted: true });
+    }
+
     await completeOnboarding({
       lastPeriodStart: chosenStart,
       cycleLength: chosenCycle,
       periodLength: chosenPeriod,
+      enablePeriodAlert,
       reminderDaysBefore: reminderDays,
     });
     showToast('Welcome to Flowly');
@@ -163,6 +172,9 @@ export default function OnboardingScreen() {
               </Text>
             </Pressable>
           </View>
+          <Text style={[styles.purposeText, { fontFamily: typography.fontFamily.regular }]}>
+            Purpose: Stored encrypted on this device to calculate your cycle day, phase, and period window estimate.
+          </Text>
         </View>
 
         {/* Card 2: Average Cycle Length */}
@@ -223,6 +235,9 @@ export default function OnboardingScreen() {
               <MaterialIcons name="add" size={22} color={palette.onSurface} />
             </Pressable>
           </View>
+          <Text style={[styles.purposeText, { fontFamily: typography.fontFamily.regular }]}>
+            Purpose: Used on-device to estimate your next period window and current phase until you log completed cycles.
+          </Text>
         </View>
 
         {/* Card 3: Average Period Length */}
@@ -283,51 +298,72 @@ export default function OnboardingScreen() {
               <MaterialIcons name="add" size={22} color={palette.onSurface} />
             </Pressable>
           </View>
+          <Text style={[styles.purposeText, { fontFamily: typography.fontFamily.regular }]}>
+            Purpose: Used on-device to mark expected menstrual days in your calendar and phase view.
+          </Text>
         </View>
 
         {/* Card 4: Period Reminder Preference */}
         <View style={styles.card}>
           <View style={styles.cardHeader}>
             <Text style={[styles.cardTitle, { fontFamily: typography.fontFamily.semiBold }]}>
-              Period reminder preference
+              Period reminder (optional)
             </Text>
-            <MaterialIcons name="notifications-active" size={22} color={palette.tertiary} />
+            <Switch
+              accessibilityLabel="Enable optional local period reminder"
+              value={enablePeriodAlert}
+              onValueChange={(next) => {
+                Haptics.selectionAsync().catch(() => {});
+                setActiveStep(4);
+                setEnablePeriodAlert(next);
+              }}
+              trackColor={{ false: palette.surfaceContainerHigh, true: palette.primaryContainer }}
+              thumbColor={enablePeriodAlert ? palette.primary : palette.surfaceContainerLowest}
+              ios_backgroundColor={palette.surfaceContainerHigh}
+            />
           </View>
           <Text style={[styles.cardSub, { fontFamily: typography.fontFamily.regular }]}>
-            Gentle heads-up before your next cycle begins
+            {enablePeriodAlert
+              ? 'Local reminder scheduled on this device only. OS permission will be requested now.'
+              : 'Off by default. Turn this on only if you want a local heads-up on this device.'}
           </Text>
-          <View style={styles.reminderGrid} accessibilityRole="radiogroup">
-            {REMINDER_DAYS.map((day) => {
-              const selected = reminderDays === day;
-              return (
-                <Pressable
-                  key={day}
-                  accessibilityRole="radio"
-                  accessibilityLabel={`${day} days before period`}
-                  accessibilityState={{ checked: selected }}
-                  onPress={() => {
-                    Haptics.selectionAsync().catch(() => {});
-                    setActiveStep(4);
-                    setReminderDays(day);
-                  }}
-                  style={[
-                    styles.reminderPill,
-                    selected && styles.reminderPillSelected,
-                  ]}
-                >
-                  <Text
+          {enablePeriodAlert ? (
+            <View style={styles.reminderGrid} accessibilityRole="radiogroup">
+              {REMINDER_DAYS.map((day) => {
+                const selected = reminderDays === day;
+                return (
+                  <Pressable
+                    key={day}
+                    accessibilityRole="radio"
+                    accessibilityLabel={`${day} days before period`}
+                    accessibilityState={{ checked: selected }}
+                    onPress={() => {
+                      Haptics.selectionAsync().catch(() => {});
+                      setActiveStep(4);
+                      setReminderDays(day);
+                    }}
                     style={[
-                      styles.reminderText,
-                      { fontFamily: typography.fontFamily.semiBold },
-                      selected && styles.reminderTextSelected,
+                      styles.reminderPill,
+                      selected && styles.reminderPillSelected,
                     ]}
                   >
-                    {day}d
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </View>
+                    <Text
+                      style={[
+                        styles.reminderText,
+                        { fontFamily: typography.fontFamily.semiBold },
+                        selected && styles.reminderTextSelected,
+                      ]}
+                    >
+                      {day}d
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          ) : null}
+          <Text style={[styles.purposeText, { fontFamily: typography.fontFamily.regular }]}>
+            Purpose: Schedules local on-device notifications only. No remote push tokens or servers are used.
+          </Text>
         </View>
 
         {/* Primary CTA */}
@@ -562,5 +598,11 @@ const styles = StyleSheet.create({
   ctaText: {
     ...typography.labelLg,
     color: palette.onPrimary,
+  },
+  purposeText: {
+    ...typography.bodySm,
+    color: palette.onSurfaceVariant,
+    marginTop: 4,
+    lineHeight: 18,
   },
 });

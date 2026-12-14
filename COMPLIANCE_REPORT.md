@@ -1,6 +1,6 @@
 # Flowly Compliance & Privacy Audit Report
 
-**Status:** Phase 0 Audit Complete (No code changes made yet)  
+**Status:** Phase 1 Complete (Awaiting User Approval for Phase 2)  
 **Audit Date:** December 14, 2026  
 **Primary Jurisdiction:** India (Digital Personal Data Protection Act, 2023; CCPA Guidelines for Prevention and Regulation of Dark Patterns, 2023)  
 **Secondary Design Target:** GDPR extensibility; Google Play Android distribution & Expo Go testing  
@@ -142,13 +142,15 @@ However, **several critical DPDP Act, Dark Patterns, Google Play, storage-encryp
   - Because the prompt specifies *"Platforms: Android first (Google Play), Expo Go for testing"*, either:
     1. **Remove `"web"` from `app.json` and `package.json`** (recommended for mobile-only launch -> skip Cookie Policy & cookie banner cleanly per prompt), **OR**
     2. **Keep `"web"`** (requires installing `react-native-web`, adding `/legal/cookie-policy.md`, cookie consent banner, and full keyboard web testing).
+- **Phase 1 Decision Recorded:** Removed `"web"` and `"extra.router"` from `app.json`, and removed the `"web"` script from `package.json`. Android-first only; Cookie Policy and cookie consent banner are **out of scope**. Legal pages will still be exported as Markdown files in `/legal/` for public web hosting (Google Play requirement).
 
 ---
 
 ## (f) Date of Birth / Age Collection & Age Gate
 
 - **Current State:** Flowly collects **neither date of birth nor age** anywhere in `src/`, `client-crypto/`, `client-sdk/`, or `server/`.
-- **DPDP Act 2023 Section 9 Implication:** Processing personal/health data of a child (under 18 in India) requires **verifiable parental consent**. In Phase 1, we will add an explicit age gate at first launch (self-declared **18+**, or a clearly marked under-18 branch blocked/gated pending verifiable parental consent) and record your final policy decision in this report.
+- **Phase 1 Decision Recorded (DPDP Act 2023 Sec. 9):** Implemented a self-declared **18+ Yes/No age gate** at first launch (`src/app/consent.tsx`). Does **not** collect date of birth or numeric age. Selecting `"No, I am under 18"` shows a calm exit screen, stores zero personal/health data, and prevents sync account creation. Selecting `"Yes, I am 18 or older"` stores only `{ isAdultDeclared: true, declaredAt }` locally (`AgeGateRecord` inside encrypted `@flowly/state/v2`, never sent to the server).
+- **Future Work Flagged:** If under-18 users are supported in a future release, verifiable parental consent must be implemented per DPDP Act 2023 Section 9 before storing any child data.
 
 ---
 
@@ -177,11 +179,36 @@ Other accessibility items observed for Phase 5:
 
 ---
 
-## Placeholders & Open Decisions Needed Before/During Phases 1–6
+## Phase 1 Implementation Record
+
+1. **Local Storage Encryption & Safe Migration (`src/lib/storage.ts`):**
+   - Generates a random 256-bit local key stored in OS Keychain/Keystore via `expo-secure-store` (`flowly_local_state_key_v1`).
+   - Encrypts all local state (`@flowly/state/v2`) using `XChaCha20-Poly1305` (`client-crypto/src/records.ts`) — zero new native modules, Expo Go compatible.
+   - Safe migration reads legacy plaintext `@flowly/state/v1`, writes encrypted `v2`, verifies decryption round-trip and record counts, and **only then** deletes `v1`. If key creation or verification fails, `v1` is preserved intact.
+   - Set `"allowBackup": false` under `expo.android` in `app.json` so Android Auto Backup cannot restore encrypted blobs without OS Keystore keys.
+2. **Age Gate & Granular Versioned Consent (`src/app/consent.tsx`, `src/app/privacy.tsx`, `src/app/index.tsx`, `src/lib/store.ts`):**
+   - Added first-launch 18+ self-declaration gate + unticked granular consent toggles (Required: local cycle data processing; Optional: local reminders; Optional: encrypted cloud sync; zero analytics/ads notice).
+   - Consent is stored with `CURRENT_POLICY_VERSION = '2026-12-14-v1'` and timestamp; users are re-prompted if `policyVersion` changes.
+   - Added `Settings > Privacy & Consent` (`src/app/privacy.tsx`) to inspect and withdraw any consent at any time (withdrawing reminder consent cancels scheduled local notifications; withdrawing sync consent disconnects `syncClient`).
+   - Optional Encrypted Sync setup in `src/app/settings.tsx` is gated behind `consent.syncAccepted`.
+3. **Reminders Default OFF & Local-Only Confirmation (`src/lib/storage.ts`, `src/app/onboarding.tsx`, `src/app/settings.tsx`, `src/features/reminders/notifications.ts`):**
+   - `DEFAULT_REMINDER_SETTINGS` now defaults `periodAlertEnabled`, `dailyLogEnabled`, and `reliefReminderEnabled` to `false`.
+   - Onboarding Card 4 defaults OFF with an opt-in switch; OS notification permission is requested **only** when the user enables a reminder.
+   - Verified `notifications.ts` schedules local notifications only (`Notifications.scheduleNotificationAsync`); `getExpoPushTokenAsync` and `getDevicePushTokenAsync` are not called anywhere, so **zero remote push tokens are collected**.
+4. **Input Purpose Lines & Claim Correction (`onboarding.tsx`, `DayLogBottomSheet.tsx`, `relief.tsx`, `mood.tsx`, `settings.tsx`):**
+   - Added concise plain-language purpose lines under every data-collecting form/input.
+   - Replaced the inaccurate `"never ... uploads your personal cycle logs"` text in `settings.tsx` with truthful disclosure of encrypted local storage and optional end-to-end encrypted sync.
+5. **Updates & Advisories Status:**
+   - `expo-updates` / EAS Update is **not installed** and not referenced in `package.json`, `package-lock.json`, or `app.json` (makes zero OTA update network requests).
+   - `npm audit --omit=dev --audit-level=low` reports **6 remaining moderate advisories** (transitive dev/build dependencies `css-what` via `react-native-svg`, and `minimatch` via `@expo/fingerprint` in `expo`; fixing requires breaking downgrades via `--force`, which was intentionally skipped per instructions).
+
+---
+
+## Placeholders & Open Decisions Needed Before/During Phases 2–6
 
 Please confirm these items (placeholders will be marked `[PLACEHOLDER]` until filled):
 1. **Legal Entity & Contacts:** `[COMPANY_LEGAL_NAME]`, `[COMPANY_REGISTERED_ADDRESS]`, `[PRIVACY_CONTACT_EMAIL]`, `[GRIEVANCE_OFFICER_NAME]`, `[GRIEVANCE_OFFICER_EMAIL]`.
 2. **Public Hosting URLs:** `[PUBLIC_PRIVACY_POLICY_URL]`, `[PUBLIC_TERMS_URL]`, `[PUBLIC_DELETE_ACCOUNT_URL]`, `[SYNC_API_BASE_URL]`.
-3. **Age Policy Decision (DPDP Act Sec. 9):** Should Flowly restrict use to **18+ only** (self-declared 18+ gate, simplest for initial launch) or implement a **parental-consent flow** for under-18 users?
-4. **Web Target Decision (`app.json`):** Remove the `"web"` build target (recommended for Android-first mobile launch; skips Cookie Policy) or keep web and add a Cookie Policy + banner?
+3. **Age Policy Decision (DPDP Act Sec. 9):** *Resolved for v1:* Self-declared **18+ gate** (no DOB/age collected); under-18 parental-consent flow deferred to future release.
+4. **Web Target Decision (`app.json`):** *Resolved:* `"web"` removed from `app.json` and `package.json` (Android-first; Cookie Policy out of scope).
 5. **Cloud Deletion & Backup SLA:** Confirm whether `"immediate hard delete from live DB + 30-day rolling encrypted snapshot aging"` fits your operational SLA.

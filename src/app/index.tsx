@@ -3,11 +3,14 @@ import { Redirect } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { SkeletonCard } from '../components/SkeletonCard';
+import { CURRENT_POLICY_VERSION } from '../lib/storage';
 import { useFlowlyStore } from '../lib/store';
 import { palette, spacing } from '../theme/tokens';
 
 export default function IndexGate() {
   const hydrated = useFlowlyStore((s) => s.hydrated);
+  const ageGate = useFlowlyStore((s) => s.ageGate);
+  const consent = useFlowlyStore((s) => s.consent);
   const hasCompletedOnboarding = useFlowlyStore((s) => s.hasCompletedOnboarding);
 
   if (!hydrated) {
@@ -20,6 +23,16 @@ export default function IndexGate() {
         </View>
       </SafeAreaView>
     );
+  }
+
+  const needsConsent =
+    !ageGate?.isAdultDeclared ||
+    !consent ||
+    !consent.coreProcessingAccepted ||
+    consent.policyVersion !== CURRENT_POLICY_VERSION;
+
+  if (needsConsent) {
+    return <Redirect href="/consent" />;
   }
 
   return (

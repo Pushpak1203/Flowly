@@ -30,6 +30,8 @@ const DAY_PILLS: (1 | 2 | 3 | 4 | 5)[] = [1, 2, 3, 4, 5];
 
 export default function SettingsScreen() {
   const reminderSettings = useFlowlyStore((s) => s.reminderSettings);
+  const ageGate = useFlowlyStore((s) => s.ageGate);
+  const consent = useFlowlyStore((s) => s.consent);
   const notificationSync = useFlowlyStore((s) => s.notificationSync);
   const updateReminderSettings = useFlowlyStore((s) => s.updateReminderSettings);
   const requestNotificationsManually = useFlowlyStore(
@@ -97,7 +99,9 @@ export default function SettingsScreen() {
     setExporting(true);
     try {
       const result = await exportFlowlyDataAsJson({
-        version: 1,
+        version: 2,
+        ageGate,
+        consent,
         hasCompletedOnboarding,
         defaultCycleLength,
         defaultPeriodLength,
@@ -121,8 +125,13 @@ export default function SettingsScreen() {
     setConfirmDeleteOpen(false);
     await resetAllData();
     showToast('All data deleted from device');
-    router.replace('/onboarding');
+    router.replace('/consent');
   };
+
+  const anyReminderEnabled =
+    reminderSettings.periodAlertEnabled ||
+    reminderSettings.dailyLogEnabled ||
+    reminderSettings.reliefReminderEnabled;
 
   const scheduledPeriodLabel = notificationSync.scheduledPeriodTriggerDate
     ? format(new Date(notificationSync.scheduledPeriodTriggerDate), 'MMM d, h:mm a')
@@ -171,11 +180,13 @@ export default function SettingsScreen() {
                 },
               ]}
             >
-              {notificationSync.permission === 'granted'
-                ? 'Local reminders active'
-                : notificationSync.permission === 'denied'
-                  ? 'Notifications disabled'
-                  : 'Notification permission needed'}
+              {!anyReminderEnabled && notificationSync.permission === 'unknown'
+                ? 'Local reminders are off'
+                : notificationSync.permission === 'granted'
+                  ? 'Local reminders active'
+                  : notificationSync.permission === 'denied'
+                    ? 'Notifications disabled'
+                    : 'Notification permission needed'}
             </Text>
             <Text
               style={[
@@ -189,12 +200,14 @@ export default function SettingsScreen() {
                 },
               ]}
             >
-              {scheduledPeriodLabel
-                ? `Next early period alert scheduled for ${scheduledPeriodLabel}.`
-                : notificationSync.statusMessage}
+              {!anyReminderEnabled && notificationSync.permission === 'unknown'
+                ? 'Reminders default to off. Toggle any reminder below when you want local on-device alerts.'
+                : scheduledPeriodLabel
+                  ? `Next early period alert scheduled for ${scheduledPeriodLabel}.`
+                  : notificationSync.statusMessage}
             </Text>
 
-            {notificationSync.permission !== 'granted' && (
+            {anyReminderEnabled && notificationSync.permission !== 'granted' && (
               <View style={styles.statusActionsRow}>
                 <Pressable
                   accessibilityRole="button"
@@ -304,6 +317,9 @@ export default function SettingsScreen() {
               })}
             </View>
           </View>
+          <Text style={[styles.purposeText, { fontFamily: typography.fontFamily.regular }]}>
+            Purpose: Schedules a local notification on this device before your predicted period window. No remote push tokens are collected.
+          </Text>
         </View>
 
         {/* Card 2: Daily log reminder */}
@@ -367,6 +383,9 @@ export default function SettingsScreen() {
               </Text>
             </Pressable>
           </View>
+          <Text style={[styles.purposeText, { fontFamily: typography.fontFamily.regular }]}>
+            Purpose: Triggers an optional daily reminder locally on this phone at your chosen time.
+          </Text>
         </View>
 
         {/* Card 3: Relief & self-care reminder */}
@@ -393,20 +412,34 @@ export default function SettingsScreen() {
               }
             />
           </View>
+          <Text style={[styles.purposeText, { fontFamily: typography.fontFamily.regular }]}>
+            Purpose: Schedules optional self-care reminder prompts locally on this device only.
+          </Text>
         </View>
 
-        {/* Privacy Note Card */}
+        {/* Privacy & Consent Card */}
         <View style={styles.privacyCard}>
           <View style={styles.privacyIcon}>
             <MaterialIcons name="eco" size={20} color={palette.tertiary} />
           </View>
           <View style={styles.privacyTextCol}>
             <Text style={[styles.privacyTitle, { fontFamily: typography.fontFamily.bold }]}>
-              Your data stays on your device
+              Encrypted local storage &amp; optional sync
             </Text>
             <Text style={[styles.privacyBody, { fontFamily: typography.fontFamily.regular }]}>
-              Flowly never sells, shares, or uploads your personal cycle logs. Everything you track is stored privately right here on your phone.
+              Your cycle, mood, and symptom logs are encrypted on this device with a key stored in OS secure storage. If you leave Optional Encrypted Sync off, nothing is uploaded. If you opt into Encrypted Sync, records are end-to-end encrypted on your device before upload.
             </Text>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Manage privacy and consent settings"
+              onPress={() => router.push('/privacy')}
+              style={styles.privacyLinkBtn}
+            >
+              <MaterialIcons name="verified-user" size={18} color={palette.primary} />
+              <Text style={[styles.privacyLinkText, { fontFamily: typography.fontFamily.bold }]}>
+                Privacy &amp; Consent
+              </Text>
+            </Pressable>
           </View>
         </View>
 
@@ -430,37 +463,56 @@ export default function SettingsScreen() {
           <Text style={[styles.syncWarningText, { fontFamily: typography.fontFamily.semiBold }]}>
             If you lose your passphrase and recovery key, we cannot recover your data.
           </Text>
-          <View style={styles.dataButtons}>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Configure optional encrypted sync"
-              onPress={() => setSyncModalOpen(true)}
-              style={styles.dataBtnSecondary}
-            >
-              <MaterialIcons name="sync-lock" size={19} color={palette.primary} />
-              <Text style={[styles.dataBtnSecondaryText, { fontFamily: typography.fontFamily.bold }]}>
-                {syncStatus.state === 'disabled'
-                  ? 'Set up optional encrypted sync'
-                  : 'Manage encrypted sync'}
+          {!consent?.syncAccepted && syncStatus.state === 'disabled' ? (
+            <View style={styles.dataButtons}>
+              <Text style={[styles.purposeText, { fontFamily: typography.fontFamily.regular }]}>
+                Optional encrypted sync consent is off. Turn on Optional Encrypted Sync in Privacy &amp; Consent if you want to back up encrypted records across devices.
               </Text>
-            </Pressable>
-            {syncStatus.encryptionActive && (
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel="Sync now"
-                onPress={async () => {
-                  const res = await syncClient.flushSync();
-                  showToast(res.synced ? 'Encrypted sync complete' : 'Queued offline');
-                }}
-                style={styles.dataBtnNeutral}
+                accessibilityLabel="Open Privacy and Consent to review sync consent"
+                onPress={() => router.push('/privacy')}
+                style={styles.dataBtnSecondary}
               >
-                <MaterialIcons name="sync" size={19} color={palette.onSurface} />
-                <Text style={[styles.dataBtnNeutralText, { fontFamily: typography.fontFamily.semiBold }]}>
-                  Sync now
+                <MaterialIcons name="verified-user" size={19} color={palette.primary} />
+                <Text style={[styles.dataBtnSecondaryText, { fontFamily: typography.fontFamily.bold }]}>
+                  Manage sync consent
                 </Text>
               </Pressable>
-            )}
-          </View>
+            </View>
+          ) : (
+            <View style={styles.dataButtons}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Configure optional encrypted sync"
+                onPress={() => setSyncModalOpen(true)}
+                style={styles.dataBtnSecondary}
+              >
+                <MaterialIcons name="sync-lock" size={19} color={palette.primary} />
+                <Text style={[styles.dataBtnSecondaryText, { fontFamily: typography.fontFamily.bold }]}>
+                  {syncStatus.state === 'disabled'
+                    ? 'Set up optional encrypted sync'
+                    : 'Manage encrypted sync'}
+                </Text>
+              </Pressable>
+              {syncStatus.encryptionActive && (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Sync now"
+                  onPress={async () => {
+                    const res = await syncClient.flushSync();
+                    showToast(res.synced ? 'Encrypted sync complete' : 'Queued offline');
+                  }}
+                  style={styles.dataBtnNeutral}
+                >
+                  <MaterialIcons name="sync" size={19} color={palette.onSurface} />
+                  <Text style={[styles.dataBtnNeutralText, { fontFamily: typography.fontFamily.semiBold }]}>
+                    Sync now
+                  </Text>
+                </Pressable>
+              )}
+            </View>
+          )}
         </View>
 
         {/* Data Controls */}
@@ -578,6 +630,9 @@ export default function SettingsScreen() {
                       keyboardType="email-address"
                       style={[styles.syncInput, { fontFamily: typography.fontFamily.regular }]}
                     />
+                    <Text style={[styles.purposeText, { fontFamily: typography.fontFamily.regular }]}>
+                      Purpose: Identifies your optional sync account for sign-in, verification, and account deletion.
+                    </Text>
                     <TextInput
                       value={syncLoginPw}
                       onChangeText={setSyncLoginPw}
@@ -588,6 +643,9 @@ export default function SettingsScreen() {
                       secureTextEntry
                       style={[styles.syncInput, { fontFamily: typography.fontFamily.regular }]}
                     />
+                    <Text style={[styles.purposeText, { fontFamily: typography.fontFamily.regular }]}>
+                      Purpose: Authenticates your device session with the sync server. Never used to encrypt health data.
+                    </Text>
                   </>
                 )}
                 <TextInput
@@ -600,6 +658,9 @@ export default function SettingsScreen() {
                   secureTextEntry
                   style={[styles.syncInput, { fontFamily: typography.fontFamily.regular }]}
                 />
+                <Text style={[styles.purposeText, { fontFamily: typography.fontFamily.regular }]}>
+                  Purpose: Stays on your phone to derive your local encryption key (KEK) so the server only stores ciphertext.
+                </Text>
               </View>
             )}
 
@@ -1008,5 +1069,28 @@ const styles = StyleSheet.create({
     backgroundColor: palette.primary,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  purposeText: {
+    ...typography.bodySm,
+    color: palette.onSurfaceVariant,
+    lineHeight: 18,
+  },
+  privacyLinkBtn: {
+    minHeight: 48,
+    marginTop: 10,
+    paddingHorizontal: 14,
+    borderRadius: radii.full,
+    backgroundColor: palette.surfaceContainerLowest,
+    borderWidth: 1,
+    borderColor: palette.primaryContainer,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    alignSelf: 'flex-start',
+  },
+  privacyLinkText: {
+    ...typography.labelLg,
+    color: palette.primary,
   },
 });

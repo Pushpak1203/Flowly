@@ -142,6 +142,9 @@ export default function ReliefScreen() {
               10 • Severe
             </Text>
           </View>
+          <Text style={[styles.purposeText, { fontFamily: typography.fontFamily.regular }]}>
+            Purpose: Stored encrypted on your device to reorder relaxation practices and detect sustained high-pain cycles.
+          </Text>
         </View>
 
         {/* Recommended Relief Cards */}
@@ -608,5 +611,10 @@ const styles = StyleSheet.create({
   modalBtnText: {
     ...typography.labelLg,
     color: palette.onPrimary,
+  },
+  purposeText: {
+    ...typography.bodySm,
+    color: palette.onSurfaceVariant,
+    lineHeight: 18,
   },
 });

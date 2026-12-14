@@ -200,6 +200,9 @@ function DayLogSheetBody({
                 );
               })}
             </View>
+            <Text style={[styles.purposeText, { fontFamily: typography.fontFamily.regular }]}>
+              Purpose: Tracks flow intensity locally to display period history and support your cycle overview.
+            </Text>
           </View>
 
           {/* Symptoms */}
@@ -238,6 +241,9 @@ function DayLogSheetBody({
                 );
               })}
             </View>
+            <Text style={[styles.purposeText, { fontFamily: typography.fontFamily.regular }]}>
+              Purpose: Helps spot recurring cycle patterns across phases; encrypted on this device.
+            </Text>
           </View>
 
           {/* Mood */}
@@ -278,6 +284,9 @@ function DayLogSheetBody({
                 );
               })}
             </View>
+            <Text style={[styles.purposeText, { fontFamily: typography.fontFamily.regular }]}>
+              Purpose: Updates your Mood trend chart and phase-aware insights on this device.
+            </Text>
           </View>
 
           {/* Notes */}
@@ -297,6 +306,9 @@ function DayLogSheetBody({
               style={[styles.notesInput, { fontFamily: typography.fontFamily.regular }]}
               accessibilityLabel="Daily notes"
             />
+            <Text style={[styles.purposeText, { fontFamily: typography.fontFamily.regular }]}>
+              Purpose: Optional personal reflection stored encrypted with your day log; avoid sharing info you do not wish to keep.
+            </Text>
           </View>
         </ScrollView>
       </View>
@@ -509,5 +521,10 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     ...typography.bodyMd,
     color: palette.onSurface,
+  },
+  purposeText: {
+    ...typography.bodySm,
+    color: palette.onSurfaceVariant,
+    lineHeight: 18,
   },
 });

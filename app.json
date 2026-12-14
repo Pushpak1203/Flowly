@@ -19,6 +19,7 @@
     },
     "android": {
       "package": "com.flowly.app",
+      "allowBackup": false,
       "adaptiveIcon": {
         "backgroundColor": "#FFF6F3",
         "foregroundImage": "./assets/android-icon-foreground.png",
@@ -31,9 +32,6 @@
         "android.permission.FOREGROUND_SERVICE",
         "android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"
       ]
-    },
-    "web": {
-      "favicon": "./assets/favicon.png"
     },
     "plugins": [
       "expo-router",
@@ -65,11 +63,6 @@
       "expo-secure-store"
     ],
     "extra": {
-      "router": {
-        "asyncRoutes": {
-          "web": true
-        }
-      },
       "eas": {
         "projectId": "f7ac107c-1ca7-4de9-a423-28028a62bbb6"
       }

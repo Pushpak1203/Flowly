@@ -151,6 +151,9 @@ export default function MoodScreen() {
               );
             })}
           </View>
+          <Text style={[styles.purposeText, { fontFamily: typography.fontFamily.regular }]}>
+            Purpose: Saved encrypted on your device to power your phase mood insights and mood trend chart.
+          </Text>
         </View>
 
         {/* 2. Phase-Aware Insight Card */}
@@ -562,5 +565,11 @@ const styles = StyleSheet.create({
   },
   pressed: {
     transform: [{ scale: 0.97 }],
+  },
+  purposeText: {
+    ...typography.bodySm,
+    color: palette.onSurfaceVariant,
+    marginTop: 8,
+    lineHeight: 18,
   },
 });

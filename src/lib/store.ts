@@ -12,6 +12,9 @@ import {
   todayCalendarDate,
 } from './prediction';
 import {
+  AgeGateRecord,
+  CURRENT_POLICY_VERSION,
+  ConsentRecord,
   DEFAULT_REMINDER_SETTINGS,
   DailyLog,
   FlowLevel,
@@ -37,10 +40,24 @@ interface FlowlyStore extends PersistedFlowlyData {
   toastMessage: string | null;
 
   hydrate: () => Promise<void>;
+  saveFirstLaunchConsent: (input: {
+    coreProcessingAccepted: boolean;
+    remindersAccepted: boolean;
+    syncAccepted: boolean;
+  }) => Promise<void>;
+  updateConsent: (
+    patch: Partial<
+      Pick<
+        ConsentRecord,
+        'coreProcessingAccepted' | 'remindersAccepted' | 'syncAccepted'
+      >
+    >
+  ) => Promise<void>;
   completeOnboarding: (input: {
     lastPeriodStart: string;
     cycleLength: number;
     periodLength: number;
+    enablePeriodAlert: boolean;
     reminderDaysBefore: 1 | 2 | 3 | 4 | 5;
   }) => Promise<void>;
   logPeriodStarted: (dateStr?: string) => Promise<void>;
@@ -66,7 +83,9 @@ interface FlowlyStore extends PersistedFlowlyData {
 
 function toPersisted(state: FlowlyStore): PersistedFlowlyData {
   return {
-    version: 1,
+    version: 2,
+    ageGate: state.ageGate,
+    consent: state.consent,
     hasCompletedOnboarding: state.hasCompletedOnboarding,
     defaultCycleLength: state.defaultCycleLength,
     defaultPeriodLength: state.defaultPeriodLength,
@@ -93,7 +112,7 @@ export const useFlowlyStore = create<FlowlyStore>((set, get) => ({
   prediction: predictNextCycle([], DEFAULT_CYCLE_LENGTH, DEFAULT_PERIOD_LENGTH),
   notificationSync: {
     permission: 'unknown',
-    statusMessage: 'Checking notification permissions...',
+    statusMessage: 'Reminders are off by default.',
     scheduledPeriodTriggerDate: null,
     errorDetail: null,
   },
@@ -122,7 +141,17 @@ export const useFlowlyStore = create<FlowlyStore>((set, get) => ({
       prediction,
     });
     await syncClient.initialize().catch(() => {});
-    if (data.hasCompletedOnboarding) {
+
+    const hasAnyReminderOn =
+      data.reminderSettings.periodAlertEnabled ||
+      data.reminderSettings.dailyLogEnabled ||
+      data.reminderSettings.reliefReminderEnabled;
+
+    if (
+      data.hasCompletedOnboarding &&
+      data.consent?.remindersAccepted &&
+      hasAnyReminderOn
+    ) {
       const syncRes = await syncLocalReminders(
         data.reminderSettings,
         prediction,
@@ -132,28 +161,126 @@ export const useFlowlyStore = create<FlowlyStore>((set, get) => ({
     }
   },
 
+  saveFirstLaunchConsent: async ({
+    coreProcessingAccepted,
+    remindersAccepted,
+    syncAccepted,
+  }) => {
+    const now = new Date().toISOString();
+    const ageGate: AgeGateRecord = {
+      isAdultDeclared: true,
+      declaredAt: now,
+    };
+    const consent: ConsentRecord = {
+      policyVersion: CURRENT_POLICY_VERSION,
+      coreProcessingAccepted,
+      remindersAccepted,
+      syncAccepted,
+      updatedAt: now,
+    };
+    const currentSettings = get().reminderSettings;
+    const nextSettings: ReminderSettings = remindersAccepted
+      ? currentSettings
+      : {
+          ...currentSettings,
+          periodAlertEnabled: false,
+          dailyLogEnabled: false,
+          reliefReminderEnabled: false,
+        };
+
+    set({
+      ageGate,
+      consent,
+      reminderSettings: nextSettings,
+    });
+    await savePersistedData(toPersisted(get()));
+  },
+
+  updateConsent: async (patch) => {
+    const state = get();
+    const prev = state.consent ?? {
+      policyVersion: CURRENT_POLICY_VERSION,
+      coreProcessingAccepted: false,
+      remindersAccepted: false,
+      syncAccepted: false,
+      updatedAt: new Date().toISOString(),
+    };
+    const nextConsent: ConsentRecord = {
+      ...prev,
+      ...patch,
+      policyVersion: CURRENT_POLICY_VERSION,
+      updatedAt: new Date().toISOString(),
+    };
+
+    let nextReminders = state.reminderSettings;
+    if (!nextConsent.remindersAccepted) {
+      nextReminders = {
+        ...state.reminderSettings,
+        periodAlertEnabled: false,
+        dailyLogEnabled: false,
+        reliefReminderEnabled: false,
+      };
+      try {
+        const Notifications = await import('expo-notifications');
+        await Notifications.cancelAllScheduledNotificationsAsync();
+      } catch {
+        // Ignore if unavailable
+      }
+    }
+
+    if (!nextConsent.syncAccepted && syncClient.getStatus().state !== 'disabled') {
+      await syncClient.logout().catch(() => {});
+    }
+
+    set({
+      consent: nextConsent,
+      reminderSettings: nextReminders,
+      notificationSync: !nextConsent.remindersAccepted
+        ? {
+            permission: state.notificationSync.permission,
+            statusMessage: 'Local reminder consent withdrawn; alerts cancelled.',
+            scheduledPeriodTriggerDate: null,
+            errorDetail: null,
+          }
+        : state.notificationSync,
+    });
+
+    await savePersistedData(toPersisted(get()));
+  },
+
   completeOnboarding: async ({
     lastPeriodStart,
     cycleLength,
     periodLength,
+    enablePeriodAlert,
     reminderDaysBefore,
   }) => {
+    const state = get();
     const id = `period-${lastPeriodStart}`;
     const startParsed = parseCalendarDate(lastPeriodStart);
     const computedEnd = startParsed
       ? formatCalendarDate(addDays(startParsed, periodLength - 1))
       : undefined;
 
-    // Keep computed endDate only if it is already in the past; if still active today, leave open
     const today = todayCalendarDate();
     const endDate =
       computedEnd && computedEnd < today ? computedEnd : undefined;
 
     const periods: PeriodRecord[] = [{ id, startDate: lastPeriodStart, endDate }];
+    const allowReminders = Boolean(enablePeriodAlert);
     const reminderSettings: ReminderSettings = {
       ...DEFAULT_REMINDER_SETTINGS,
+      periodAlertEnabled: allowReminders,
       periodDaysBefore: reminderDaysBefore,
     };
+    const nextConsent = state.consent
+      ? {
+          ...state.consent,
+          remindersAccepted: state.consent.remindersAccepted || allowReminders,
+          updatedAt: new Date().toISOString(),
+        }
+      : null;
+
     const prediction = recomputePrediction(periods, cycleLength, periodLength);
 
     set({
@@ -162,19 +289,23 @@ export const useFlowlyStore = create<FlowlyStore>((set, get) => ({
       defaultPeriodLength: periodLength,
       periods,
       reminderSettings,
+      consent: nextConsent,
       prediction,
     });
 
     await savePersistedData(toPersisted(get()));
-    const syncRes = await syncLocalReminders(reminderSettings, prediction, true);
-    set({ notificationSync: syncRes });
+
+    // Request OS permission ONLY if the user explicitly opted into reminders
+    if (allowReminders) {
+      const syncRes = await syncLocalReminders(reminderSettings, prediction, true);
+      set({ notificationSync: syncRes });
+    }
   },
 
   logPeriodStarted: async (dateStr = todayCalendarDate()) => {
     const state = get();
     const sorted = sortPeriodsAscending(state.periods);
 
-    // Avoid duplicate start within 5 days of an existing start
     const nearby = sorted.find((p) => {
       const a = parseCalendarDate(p.startDate);
       const b = parseCalendarDate(dateStr);
@@ -193,7 +324,6 @@ export const useFlowlyStore = create<FlowlyStore>((set, get) => ({
       ]);
     }
 
-    // Ensure at least light/medium flow entry on that day if not set
     const existingLog = state.dailyLogs[dateStr] ?? {
       date: dateStr,
       symptoms: [],
@@ -220,7 +350,7 @@ export const useFlowlyStore = create<FlowlyStore>((set, get) => ({
 
     await savePersistedData(toPersisted(get()));
     const latest = updatedPeriods[updatedPeriods.length - 1];
-    if (latest && syncClient.getStatus().encryptionActive) {
+    if (latest && state.consent?.syncAccepted && syncClient.getStatus().encryptionActive) {
       syncClient
         .enqueueAndSync({
           recordId: `period:${latest.id}`,
@@ -228,12 +358,19 @@ export const useFlowlyStore = create<FlowlyStore>((set, get) => ({
         })
         .catch(() => {});
     }
-    const syncRes = await syncLocalReminders(
-      state.reminderSettings,
-      prediction,
-      false
-    );
-    set({ notificationSync: syncRes });
+    if (
+      state.consent?.remindersAccepted &&
+      (state.reminderSettings.periodAlertEnabled ||
+        state.reminderSettings.dailyLogEnabled ||
+        state.reminderSettings.reliefReminderEnabled)
+    ) {
+      const syncRes = await syncLocalReminders(
+        state.reminderSettings,
+        prediction,
+        false
+      );
+      set({ notificationSync: syncRes });
+    }
   },
 
   logPeriodEnded: async (dateStr = todayCalendarDate()) => {
@@ -241,7 +378,6 @@ export const useFlowlyStore = create<FlowlyStore>((set, get) => ({
     const sorted = sortPeriodsAscending(state.periods);
     if (sorted.length === 0) return;
 
-    // Find the latest period that started on or before dateStr
     let targetIdx = -1;
     for (let i = sorted.length - 1; i >= 0; i--) {
       if (sorted[i].startDate <= dateStr) {
@@ -273,21 +409,19 @@ export const useFlowlyStore = create<FlowlyStore>((set, get) => ({
     });
 
     await savePersistedData(toPersisted(get()));
-    const latest = updatedPeriods[updatedPeriods.length - 1];
-    if (latest && syncClient.getStatus().encryptionActive) {
-      syncClient
-        .enqueueAndSync({
-          recordId: `period:${latest.id}`,
-          plaintext: latest,
-        })
-        .catch(() => {});
+    if (
+      state.consent?.remindersAccepted &&
+      (state.reminderSettings.periodAlertEnabled ||
+        state.reminderSettings.dailyLogEnabled ||
+        state.reminderSettings.reliefReminderEnabled)
+    ) {
+      const syncRes = await syncLocalReminders(
+        state.reminderSettings,
+        prediction,
+        false
+      );
+      set({ notificationSync: syncRes });
     }
-    const syncRes = await syncLocalReminders(
-      state.reminderSettings,
-      prediction,
-      false
-    );
-    set({ notificationSync: syncRes });
   },
 
   upsertDailyLog: async (dateStr, patch) => {
@@ -308,7 +442,7 @@ export const useFlowlyStore = create<FlowlyStore>((set, get) => ({
     };
     set({ dailyLogs });
     await savePersistedData(toPersisted(get()));
-    if (syncClient.getStatus().encryptionActive) {
+    if (state.consent?.syncAccepted && syncClient.getStatus().encryptionActive) {
       syncClient
         .enqueueAndSync({
           recordId: `log:${dateStr}`,
@@ -359,13 +493,32 @@ export const useFlowlyStore = create<FlowlyStore>((set, get) => ({
       ...state.reminderSettings,
       ...patch,
     };
-    set({ reminderSettings });
+    const turningAnyOn = Boolean(
+      patch.periodAlertEnabled ||
+        patch.dailyLogEnabled ||
+        patch.reliefReminderEnabled
+    );
+    const nextConsent =
+      turningAnyOn && state.consent && !state.consent.remindersAccepted
+        ? {
+            ...state.consent,
+            remindersAccepted: true,
+            updatedAt: new Date().toISOString(),
+          }
+        : state.consent;
+
+    set({ reminderSettings, consent: nextConsent });
     await savePersistedData(toPersisted(get()));
+
+    const anyEnabled =
+      reminderSettings.periodAlertEnabled ||
+      reminderSettings.dailyLogEnabled ||
+      reminderSettings.reliefReminderEnabled;
 
     const syncRes = await syncLocalReminders(
       reminderSettings,
       state.prediction,
-      requestPermission
+      anyEnabled && requestPermission
     );
     set({ notificationSync: syncRes });
     return syncRes;
@@ -385,6 +538,7 @@ export const useFlowlyStore = create<FlowlyStore>((set, get) => ({
 
   resetAllData: async () => {
     await clearPersistedData();
+    await syncClient.logout().catch(() => {});
     try {
       const Notifications = await import('expo-notifications');
       await Notifications.cancelAllScheduledNotificationsAsync();
