@@ -1,0 +1,221 @@
+{
+  "disclaimer": "General wellness food inspiration only—not medical or dietary advice. Follow your own allergies, preferences, and healthcare provider's guidance.",
+  "phases": {
+    "menstrual": {
+      "headline": "Menstrual Phase Nutrition",
+      "description": "Replenish gently with warm, iron-rich, soothing foods that feel easy on your stomach.",
+      "eatMore": [
+        "Iron-rich lentils, beans & cooked spinach",
+        "Warm broths, soups & ginger tea",
+        "Vitamin C berries or citrus for absorption"
+      ],
+      "goEasyOn": [
+        "Ice-cold drinks if cramps feel tight",
+        "Heavy, greasy fried foods",
+        "Excess caffeine on an empty stomach"
+      ],
+      "cravingSwaps": [
+        {
+          "id": "m-choc",
+          "craving": "Craving chocolate?",
+          "swap": "Try warm cacao oat milk or 70% dark chocolate"
+        },
+        {
+          "id": "m-sweet",
+          "craving": "Craving sweet pastries?",
+          "swap": "Try baked cinnamon apples with walnuts"
+        },
+        {
+          "id": "m-salt",
+          "craving": "Craving comfort takeout?",
+          "swap": "Try miso soup with soft tofu and rice noodles"
+        }
+      ],
+      "meals": [
+        {
+          "id": "m-breakfast",
+          "slot": "Breakfast",
+          "title": "Warm Ginger Chia Porridge",
+          "description": "Gentle warmth with iron-friendly pumpkin seeds and stewed berries.",
+          "illustration": "porridge"
+        },
+        {
+          "id": "m-lunch",
+          "slot": "Lunch",
+          "title": "Red Lentil & Tomato Soup",
+          "description": "Soothing plant iron paired with vitamin C for easy nourishment.",
+          "illustration": "bowl"
+        },
+        {
+          "id": "m-dinner",
+          "slot": "Dinner",
+          "title": "Ginger Sesame Chicken & Rice",
+          "description": "Warm, comforting protein with steamed greens and soft jasmine rice.",
+          "illustration": "dinner"
+        }
+      ]
+    },
+    "follicular": {
+      "headline": "Follicular Phase Nutrition",
+      "description": "Support rising energy with crisp, colorful greens, fermented foods, and light proteins.",
+      "eatMore": [
+        "Crisp broccoli, arugula & sprouted seeds",
+        "Fermented yogurt, kimchi, or kefir",
+        "Flax & pumpkin seeds with bright citrus"
+      ],
+      "goEasyOn": [
+        "Skipping breakfast on busy mornings",
+        "Ultra-processed sugary snacks",
+        "Alcohol that disrupts fresh sleep"
+      ],
+      "cravingSwaps": [
+        {
+          "id": "f-crunch",
+          "craving": "Craving crunchy snacks?",
+          "swap": "Try cucumber & seeded crackers with hummus"
+        },
+        {
+          "id": "f-sweet",
+          "craving": "Craving fruity candy?",
+          "swap": "Try chilled mango slices with lime and mint"
+        },
+        {
+          "id": "f-coffee",
+          "craving": "Craving a second iced latte?",
+          "swap": "Try sparkling water with crushed berries or matcha"
+        }
+      ],
+      "meals": [
+        {
+          "id": "f-breakfast",
+          "slot": "Breakfast",
+          "title": "Seeded Berry Yogurt Bowl",
+          "description": "Probiotic-rich yogurt topped with flax, berries, and toasted oats.",
+          "illustration": "porridge"
+        },
+        {
+          "id": "f-lunch",
+          "slot": "Lunch",
+          "title": "Herbed Quinoa & Avocado Salad",
+          "description": "Bright lemon dressing with crisp greens, chickpeas, and pumpkin seeds.",
+          "illustration": "bowl"
+        },
+        {
+          "id": "f-dinner",
+          "slot": "Dinner",
+          "title": "Lemon Herb Fish & Asparagus",
+          "description": "Light, clean protein with roasted seasonal vegetables.",
+          "illustration": "dinner"
+        }
+      ]
+    },
+    "ovulation": {
+      "headline": "Ovulation Phase Nutrition",
+      "description": "Stay cool, hydrated, and nourished with fiber-rich plants and antioxidant colors.",
+      "eatMore": [
+        "Hydrating cucumbers, berries & melon",
+        "Cruciferous veggies & high-fiber grains",
+        "Antioxidant-rich almonds & sunflower seeds"
+      ],
+      "goEasyOn": [
+        "Too much sodium that triggers puffiness",
+        "Rushed meals without water",
+        "Heavy late-night desserts"
+      ],
+      "cravingSwaps": [
+        {
+          "id": "o-ice",
+          "craving": "Craving ice cream?",
+          "swap": "Try blended frozen banana & raspberry nice-cream"
+        },
+        {
+          "id": "o-salt",
+          "craving": "Craving salty pretzels?",
+          "swap": "Try lightly salted edamame pods"
+        },
+        {
+          "id": "o-soda",
+          "craving": "Craving sweet soda?",
+          "swap": "Try hibiscus iced tea with a squeeze of orange"
+        }
+      ],
+      "meals": [
+        {
+          "id": "o-breakfast",
+          "slot": "Breakfast",
+          "title": "Peach & Sunflower Smoothie Bowl",
+          "description": "Refreshing hydration with fiber-rich chia and toasted seeds.",
+          "illustration": "porridge"
+        },
+        {
+          "id": "o-lunch",
+          "slot": "Lunch",
+          "title": "Rainbow Grain & Tahini Bowl",
+          "description": "Crunchy radishes, edamame, and leafy greens for light steady fuel.",
+          "illustration": "bowl"
+        },
+        {
+          "id": "o-dinner",
+          "slot": "Dinner",
+          "title": "Roasted Zucchini & Herb Chicken",
+          "description": "Colorful Mediterranean tray bake with olive oil and quinoa.",
+          "illustration": "dinner"
+        }
+      ]
+    },
+    "luteal": {
+      "headline": "Luteal Phase Nutrition",
+      "description": "Your body is winding down and working hard. Nourish yourself with steady, comforting energy and gentle warmth.",
+      "eatMore": [
+        "Leafy greens & spinach",
+        "Complex carbs (oats, sweet potato)",
+        "Magnesium-rich seeds & nuts"
+      ],
+      "goEasyOn": [
+        "Excess caffeine & espresso",
+        "Salty, processed snacks",
+        "Refined sugar spikes"
+      ],
+      "cravingSwaps": [
+        {
+          "id": "l-choc",
+          "craving": "Craving chocolate?",
+          "swap": "Try dark chocolate with almonds"
+        },
+        {
+          "id": "l-chips",
+          "craving": "Craving salty chips?",
+          "swap": "Try roasted chickpeas with sea salt"
+        },
+        {
+          "id": "l-cream",
+          "craving": "Craving something creamy?",
+          "swap": "Try warm oat latte with cinnamon"
+        }
+      ],
+      "meals": [
+        {
+          "id": "l-breakfast",
+          "slot": "Breakfast",
+          "title": "Warm Cinnamon Oats & Figs",
+          "description": "Slow-release energy with magnesium-rich almonds.",
+          "illustration": "porridge"
+        },
+        {
+          "id": "l-lunch",
+          "slot": "Lunch",
+          "title": "Sweet Potato & Spinach Bowl",
+          "description": "Complex carbs and leafy greens to ease bloating.",
+          "illustration": "bowl"
+        },
+        {
+          "id": "l-dinner",
+          "slot": "Dinner",
+          "title": "Herb Salmon & Golden Rice",
+          "description": "Omega-3s and gentle warmth for restful sleep.",
+          "illustration": "dinner"
+        }
+      ]
+    }
+  }
+}

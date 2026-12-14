@@ -1,0 +1,88 @@
+name: Flowly Security & Test CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+  security-events: write
+
+jobs:
+  secret-scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Run Gitleaks Secret Scanner
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  sast-semgrep:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run Semgrep SAST
+        uses: returntocorp/semgrep-action@v1
+        with:
+          config: >-
+            p/typescript
+            p/nodejs
+            p/owasp-top-ten
+            p/secrets
+
+  dependency-audit-and-sbom:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install root & server deps cleanly
+        run: |
+          npm ci --legacy-peer-deps
+          cd server && npm ci
+      - name: Audit dependencies (fail on high/critical)
+        run: |
+          npm audit --audit-level=high
+          cd server && npm audit --audit-level=high
+      - name: Run OSV-Scanner
+        uses: google/osv-scanner-action/osv-scanner-action@v1
+        with:
+          scan-args: |-
+            --lockfile=package-lock.json
+            --lockfile=server/package-lock.json
+      - name: Generate CycloneDX SBOM
+        run: |
+          npx --yes @cyclonedx/cyclonedx-npm --output-file sbom-client.json
+          cd server && npx --yes @cyclonedx/cyclonedx-npm --output-file sbom-server.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sbom-artifacts
+          path: |
+            sbom-client.json
+            server/sbom-server.json
+
+  test-and-typecheck:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Typecheck, lint, and test Expo + client-crypto + client-sdk
+        run: |
+          npm ci --legacy-peer-deps
+          npx tsc --noEmit
+          npx expo lint
+          npm test -- --watchAll=false
+      - name: Typecheck & test security backend with coverage
+        run: |
+          cd server
+          npm ci
+          npm run typecheck
+          npm run test:coverage
