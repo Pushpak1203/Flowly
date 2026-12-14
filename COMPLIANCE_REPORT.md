@@ -1,6 +1,6 @@
 # Flowly Compliance & Privacy Audit Report
 
-**Status:** Phase 3 Complete — Committed as `Phase 3` (Awaiting User Approval for Phase 4)  
+**Status:** Phase 4 Complete — Committed as `Phase 4` (Awaiting User Approval for Phase 5)  
 **Audit Date:** December 14, 2026  
 **Primary Jurisdiction:** India (Digital Personal Data Protection Act, 2023; CCPA Guidelines for Prevention and Regulation of Dark Patterns, 2023)  
 **Secondary Design Target:** GDPR extensibility; Google Play Android distribution & Expo Go testing  
@@ -310,3 +310,14 @@ Every placeholder below appears across `/legal/*.md`, `/legal/site/*.html`, and 
 ### D. Store Listing & Social Guidance
 - Created [store-listing/google-play-draft.md](./store-listing/google-play-draft.md) (built strictly from `keep` claims) and [store-listing/social-post-guidance.md](./store-listing/social-post-guidance.md).
 - Added [src/lib/__tests__/claimsAudit.test.ts](./src/lib/__tests__/claimsAudit.test.ts) blocking banned health/accuracy/security phrases and lock-screen medical terms in CI.
+
+---
+
+## Phase 4 Implementation Record (Third-Party & Supply-Chain Audit)
+
+Full register documented in [THIRD_PARTY_REGISTER.md](./THIRD_PARTY_REGISTER.md):
+1. **Dependencies Cleaned (`package.json` + `package-lock.json`):** Removed unused `react-dom`, `@react-navigation/bottom-tabs`, and `@react-navigation/native` (11 packages removed); moved `eslint-config-expo` and `@types/node` out of runtime `dependencies` into `devDependencies`. Zero unmaintained dependencies (`2+` years); only `@parcel/watcher@2.6.0` (dev Metro watcher) has an install script.
+2. **Zero Automatic Network Calls:** Verified `fetch`, `Linking.openURL`, `WebView`, `XMLHttpRequest`, `WebSocket`, and `axios` across client and server; only user-initiated `tel:` dialer handoffs, user-triggered OS Settings link, and consent-gated E2EE `/v1/*` sync calls exist.
+3. **Android Permissions Minimized (`app.json`):** Inspected `npx expo config --type introspect --json`; added `android.blockedPermissions` for `READ_EXTERNAL_STORAGE` and `WRITE_EXTERNAL_STORAGE` (`tools:node="remove"` verified), kept `recordAudioAndroid: false`, confirmed `expo-updates` is absent (`ENABLED="false"` in CNG), and documented every kept permission (`INTERNET`, `POST_NOTIFICATIONS`, `VIBRATE`, `MODIFY_AUDIO_SETTINGS`, `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_MEDIA_PLAYBACK`) in `legal/privacy-policy.md` and `legal/play-data-safety-draft.md`.
+4. **Secrets & `.gitignore`:** Scanned working tree and git history (zero leaked credentials/keys/env files); strengthened `.gitignore` to ignore `.env` and `.env.*` while preserving `!.env.example`.
+5. **Advisories:** Server `npm audit --omit=dev` = **0 vulnerabilities** (`7` dev-only advisories in `vitest`/`tinypool`/`glob`/`minimatch`). Root `npm audit --omit=dev` = **6 moderate advisories** (`css-what` via `react-native-svg` CSS parsing of local JSX SVGs; `minimatch` via `@expo/fingerprint` CLI/build fingerprinting tool — neither reachable via untrusted runtime input; documented safe upgrade paths without `--force`).

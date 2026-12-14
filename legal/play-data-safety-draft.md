@@ -30,16 +30,17 @@ All health data (`periods`, `dailyLogs` including flow, symptoms, mood, pain 1â€
 | **Personal Info -> User IDs** | **Yes** (`user_id`, `device_id` UUIDs) | **No** | Account & multi-device session management, per-user encrypted sync scoping. | No | **Optional** (sync only) | `server/src/db/schema.ts:22, 44-47`; `client-sdk/src/client.ts:68-69, 244-245`. |
 | **Health and fitness** (stored on server strictly as opaque client-encrypted ciphertext blobs) | **Yes** (E2EE ciphertexts only; only if user enables sync) | **No** | App functionality (cross-device encrypted backup & restore of cycle dates, flow, symptoms, mood, pain, notes). | No | **Optional** (requires sync consent + setup) | `client-crypto/src/records.ts:38-59`; `client-sdk/src/client.ts:407-500`; `server/src/db/schema.ts:112-130`. |
 | **Device or other IDs / IP metadata** | Server rate-limits & audit logs store **HMAC-SHA256 IP hash** (not raw IP in DB audit table) + user-chosen device label (`"Flowly Mobile"`). Zero Android Ad ID / SSAID / fingerprinting. | Only if operator configures `ALERT_WEBHOOK_URL` (`type`, `userId`, `ipHash` security alerts). | Fraud prevention, security, and compliance (rate limiting, brute-force & token-reuse detection). | Security audit events retention-limited (`[RETENTION_PERIODS]`). | **Optional** (sync server only) | `server/src/http/validation.ts`; `server/src/db/schema.ts:48, 132-142`; `server/src/security/alerts.ts:16-43`. |
-| **Financial, Location, Contacts, Photos, Audio, Messages, Search History** | **No** | **No** | Not collected anywhere. | N/A | N/A | Verified across `app.json` permissions (`POST_NOTIFICATIONS` only, `app.json:27`), `package.json`, `src/`, `server/`. |
+| **Financial, Location, Contacts, Photos, Audio Recording, Messages, Search History** | **No** | **No** | Not collected anywhere. | N/A | N/A | Verified via `npx expo config --type introspect --json` and `app.json:30-53`: `recordAudioAndroid: false` disables `RECORD_AUDIO`, `blockedPermissions` strips `READ/WRITE_EXTERNAL_STORAGE`; kept permissions are `INTERNET` (opt-in sync), `POST_NOTIFICATIONS` (opt-in local alerts), `VIBRATE`, and `MODIFY_AUDIO_SETTINGS`/`FOREGROUND_SERVICE_MEDIA_PLAYBACK` (local soundscape playback only). |
 
 ---
 
 ## 3. Items NOT Collected or Shared (Confirmed Absent in Code)
-- **Analytics / Usage Telemetry / Crash Diagnostics:** Zero analytics SDKs (`package.json`, `COMPLIANCE_REPORT.md` Section (b)).
+- **Analytics / Usage Telemetry / Crash Diagnostics:** Zero analytics SDKs (`package.json`, `THIRD_PARTY_REGISTER.md`).
 - **Advertising ID / Ad SDKs:** None present (`package.json`).
 - **Push Notification Tokens:** Zero remote push tokens requested (`src/features/reminders/notifications.ts` schedules local notifications only; zero `getExpoPushTokenAsync` or `getDevicePushTokenAsync` calls).
 - **Date of Birth / Exact Age:** Never collected (`src/app/consent.tsx:143-191`; `src/lib/storage.ts:41-44`).
-- **Optional HIBP Check (`HIBP_ENABLED`):** When enabled on server, sends only the first 5 hex characters of SHA-1 of the client-derived auth verifier (not the user's raw password or email) to `api.pwnedpasswords.com` (`server/src/security/breachedPasswords.ts:47-60`).
+- **Optional HIBP Check (`HIBP_ENABLED` defaults `'false'`) & Alert Webhook (`ALERT_WEBHOOK_URL` unset by default):** When HIBP is enabled on server, sends only the first 5 hex characters of SHA-1 of the client-derived auth verifier (`server/src/security/breachedPasswords.ts:47-60`, `server/src/config.ts:25-30`).
+- **Phone Dialer Links (`tel:14416`, `tel:18008914416`, `tel:112`):** User-tapped OS dialer handoff only (`src/app/(tabs)/mood.tsx:26-43, 408`); sends no data over any API.
 
 ---
 

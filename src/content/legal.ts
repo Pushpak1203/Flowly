@@ -86,15 +86,19 @@ export const PRIVACY_POLICY_DOC: LegalDocument = {
     },
     {
       id: 'processors-and-transfers',
-      heading: '6. Service Providers and Third-Party Services',
+      heading: '6. Service Providers, Device Permissions, and Third Parties',
       paragraphs: [
-        'When cloud sync is off, Flowly sends zero network requests for user data.',
+        'When cloud sync is off, Flowly makes zero automatic network calls.',
         'When you opt into cloud sync, encrypted backups and account records are processed on infrastructure operated by [HOSTING_PROVIDER_AND_REGION].',
-        'Two optional server-side safety features may be configured by the operator:',
+        'Android permissions used by Flowly (unused storage and microphone recording permissions are blocked/disabled):',
       ],
       bullets: [
-        'Password breach check (if HIBP_ENABLED=true on the server): During registration or password change, the server hashes the client-derived auth verifier with SHA-1 and sends only the first 5 hex characters (k-anonymity prefix) to the Have I Been Pwned range API. Your full hash and email are never sent.',
-        'Operational security alert webhook (if ALERT_WEBHOOK_URL is configured): Non-sensitive alerts (brute-force lockouts, refresh-token reuse, unusual sync volume) send alert type, user ID, and hashed IP metadata without health data or emails.',
+        'Notifications (POST_NOTIFICATIONS on Android 13+): Off by default; requested only if you turn on local reminders.',
+        'Audio playback & controls (MODIFY_AUDIO_SETTINGS, FOREGROUND_SERVICE, FOREGROUND_SERVICE_MEDIA_PLAYBACK): Used solely to play the bundled offline relaxation soundscape (microphone recording RECORD_AUDIO is disabled).',
+        'Vibration (VIBRATE): Standard tactile feedback and local reminder channel vibration.',
+        'Internet (INTERNET): Used only when you opt into Optional Encrypted Sync (zero background telemetry or ads).',
+        'Password breach check (if HIBP_ENABLED=true on the server; disabled false by default): During registration or password change, the server hashes the client-derived auth verifier with SHA-1 and sends only the first 5 hex characters (k-anonymity prefix) to the Have I Been Pwned range API. Your full hash and email are never sent.',
+        'Operational security alert webhook (if ALERT_WEBHOOK_URL is configured; unset by default): Non-sensitive alerts (brute-force lockouts, refresh-token reuse, unusual sync volume) send alert type, user ID, and hashed IP metadata without health data or emails.',
       ],
     },
     {
