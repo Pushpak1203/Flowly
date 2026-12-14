@@ -45,6 +45,7 @@ export default function RootLayout() {
                 }}
               >
                 <Stack.Screen name="index" />
+                <Stack.Screen name="recovery" />
                 <Stack.Screen name="consent" />
                 <Stack.Screen name="onboarding" />
                 <Stack.Screen name="(tabs)" />

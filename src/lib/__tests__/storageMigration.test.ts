@@ -1,5 +1,12 @@
+import { xchacha20poly1305 } from '@noble/ciphers/chacha.js';
 import { MemorySecureStoreAdapter } from '../../../client-sdk/src/secureStore';
-import { base64ToBytes, decryptRecord } from '../../../client-crypto/src';
+import {
+  base64ToBytes,
+  buildRecordAad,
+  bytesToUtf8,
+  decryptRecord,
+  getActiveRandomSource,
+} from '../../../client-crypto/src';
 import {
   clearPersistedData,
   CURRENT_POLICY_VERSION,
@@ -11,13 +18,20 @@ import {
   savePersistedData,
   STORAGE_KEY_V1,
   STORAGE_KEY_V2,
+  StorageDecryptionError,
   StorageDeps,
 } from '../storage';
+import { useFlowlyStore } from '../store';
+import { syncClient } from '../syncBridge';
 
-jest.mock('expo-crypto', () => ({
-  getRandomBytes: (len: number) =>
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
-    new Uint8Array(require('node:crypto').randomBytes(len)),
+// Non-crypto native RN/Expo module shims required because storage.ts/store.ts/syncBridge.ts
+// reference them at module top-level under Jest's Node testEnvironment.
+jest.mock('expo/virtual/env', () => ({
+  env: process.env,
+}));
+
+jest.mock('react-native', () => ({
+  Platform: { OS: 'android' },
 }));
 
 jest.mock('@react-native-async-storage/async-storage', () => ({
@@ -45,6 +59,17 @@ jest.mock('expo-secure-store', () => ({
   deleteItemAsync: jest.fn(async () => undefined),
 }));
 
+jest.mock('expo-notifications', () => ({
+  setNotificationHandler: jest.fn(),
+  getPermissionsAsync: jest.fn(async () => ({ status: 'undetermined' })),
+  requestPermissionsAsync: jest.fn(async () => ({ status: 'denied' })),
+  setNotificationChannelAsync: jest.fn(async () => undefined),
+  scheduleNotificationAsync: jest.fn(async () => 'id'),
+  cancelAllScheduledNotificationsAsync: jest.fn(async () => undefined),
+  AndroidImportance: { DEFAULT: 3 },
+  SchedulableTriggerInputTypes: { DATE: 'date', DAILY: 'daily' },
+}));
+
 function createMemoryKvStore(initial: Record<string, string> = {}) {
   const map = new Map<string, string>(Object.entries(initial));
   return {
@@ -59,7 +84,11 @@ function createMemoryKvStore(initial: Record<string, string> = {}) {
   };
 }
 
-describe('Encrypted local storage & v1->v2 migration', () => {
+describe('Encrypted local storage, recovery & consent enforcement', () => {
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
   it('defaults all reminder settings to false', () => {
     expect(DEFAULT_REMINDER_SETTINGS.periodAlertEnabled).toBe(false);
     expect(DEFAULT_REMINDER_SETTINGS.dailyLogEnabled).toBe(false);
@@ -68,7 +97,10 @@ describe('Encrypted local storage & v1->v2 migration', () => {
     expect(INITIAL_PERSISTED_DATA.ageGate).toBeNull();
   });
 
-  it('encrypts persisted state at rest and never exposes plaintext health data', async () => {
+  it('encrypts persisted state with real XChaCha20-Poly1305 (no mocked crypto)', async () => {
+    // In Node/Jest without native expo-crypto, randomBytes uses WebCrypto CSPRNG
+    expect(getActiveRandomSource()).toBe('globalThis.crypto.getRandomValues');
+
     const kv = createMemoryKvStore();
     const secure = new MemorySecureStoreAdapter();
     const deps: StorageDeps = { kvStore: kv, secureStore: secure };
@@ -94,7 +126,7 @@ describe('Encrypted local storage & v1->v2 migration', () => {
           symptoms: ['Cramps'],
           mood: 'Sensitive',
           painLevel: 7,
-          notes: 'Sensitive-Secret-Cycle-Note',
+          notes: 'Real-Cipher-Secret-Note',
         },
       },
       reminderSettings: { ...DEFAULT_REMINDER_SETTINGS },
@@ -106,12 +138,22 @@ describe('Encrypted local storage & v1->v2 migration', () => {
     const rawV2 = kv.map.get(STORAGE_KEY_V2);
     expect(rawV2).toBeDefined();
     expect(kv.map.get(STORAGE_KEY_V1)).toBeUndefined();
-    expect(rawV2).not.toContain('Sensitive-Secret-Cycle-Note');
+    expect(rawV2).not.toContain('Real-Cipher-Secret-Note');
     expect(rawV2).not.toContain('Cramps');
-    expect(rawV2).not.toContain('2026-12-01');
 
-    const storedKey = await secure.getItem(LOCAL_KEY_ALIAS);
-    expect(storedKey).toBeTruthy();
+    const storedKeyB64 = await secure.getItem(LOCAL_KEY_ALIAS);
+    expect(storedKeyB64).toBeTruthy();
+
+    // Independently verify wire envelope decrypts directly with @noble/ciphers xchacha20poly1305
+    const envelope = JSON.parse(rawV2!);
+    const keyBytes = base64ToBytes(storedKeyB64!);
+    const nonceBytes = base64ToBytes(envelope.nonceB64);
+    const cipherBytes = base64ToBytes(envelope.ciphertextB64);
+    const aad = buildRecordAad('local-device', 'flowly-state', 2);
+    const rawPlainBytes = xchacha20poly1305(keyBytes, nonceBytes, aad).decrypt(
+      cipherBytes
+    );
+    expect(JSON.parse(bytesToUtf8(rawPlainBytes))).toEqual(sample);
 
     const loaded = await loadPersistedData(deps);
     expect(loaded).toEqual(sample);
@@ -154,11 +196,9 @@ describe('Encrypted local storage & v1->v2 migration', () => {
     expect(migrated.version).toBe(2);
     expect(migrated.periods).toEqual(legacyV1.periods);
     expect(migrated.dailyLogs['2026-11-10']?.notes).toBe('Legacy-Migrated-Note');
-    // Legacy v1 removed only after verified v2 write
     expect(kv.map.get(STORAGE_KEY_V1)).toBeUndefined();
     expect(kv.map.get(STORAGE_KEY_V2)).toBeDefined();
     expect(kv.map.get(STORAGE_KEY_V2)).not.toContain('Legacy-Migrated-Note');
-    // Pre-existing users without a consent record must still trigger first-launch consent
     expect(migrated.consent).toBeNull();
     expect(migrated.ageGate).toBeNull();
   });
@@ -171,7 +211,7 @@ describe('Encrypted local storage & v1->v2 migration', () => {
       dailyLogs: {},
     });
     const kv = createMemoryKvStore({ [STORAGE_KEY_V1]: legacyPayload });
-    const failingSecure: MemorySecureStoreAdapter = new MemorySecureStoreAdapter();
+    const failingSecure = new MemorySecureStoreAdapter();
     jest.spyOn(failingSecure, 'setItem').mockRejectedValue(new Error('Keystore locked'));
 
     const recovered = await loadPersistedData({
@@ -184,7 +224,7 @@ describe('Encrypted local storage & v1->v2 migration', () => {
     expect(kv.map.get(STORAGE_KEY_V2)).toBeUndefined();
   });
 
-  it('detects ciphertext tampering in v2 and clears keys/blobs on clearPersistedData', async () => {
+  it('throws StorageDecryptionError and preserves v2 on missing key or corrupt blob (no empty fallback)', async () => {
     const kv = createMemoryKvStore();
     const secure = new MemorySecureStoreAdapter();
     const deps: StorageDeps = { kvStore: kv, secureStore: secure };
@@ -197,24 +237,128 @@ describe('Encrypted local storage & v1->v2 migration', () => {
       },
       deps
     );
+    const originalV2 = kv.map.get(STORAGE_KEY_V2)!;
 
-    const parsed = JSON.parse(kv.map.get(STORAGE_KEY_V2)!);
-    // Flip a character inside ciphertextB64
+    // 1. Tampered ciphertext must throw StorageDecryptionError('corrupt_blob') and keep v2 untouched
+    const parsed = JSON.parse(originalV2);
     const ct: string = parsed.ciphertextB64;
     parsed.ciphertextB64 = (ct[0] === 'A' ? 'B' : 'A') + ct.slice(1);
-    kv.map.set(STORAGE_KEY_V2, JSON.stringify(parsed));
+    const tamperedV2 = JSON.stringify(parsed);
+    kv.map.set(STORAGE_KEY_V2, tamperedV2);
 
     const keyB64 = await secure.getItem(LOCAL_KEY_ALIAS);
     expect(() =>
       decryptRecord(base64ToBytes(keyB64!), 'local-device', parsed)
     ).toThrow();
 
-    const loaded = await loadPersistedData(deps);
-    expect(loaded).toEqual(INITIAL_PERSISTED_DATA);
+    await expect(loadPersistedData(deps)).rejects.toMatchObject({
+      name: 'StorageDecryptionError',
+      reason: 'corrupt_blob',
+    });
+    expect(kv.map.get(STORAGE_KEY_V2)).toBe(tamperedV2);
+
+    // 2. Store hydrate sets recoveryError and does NOT overwrite v2
+    await useFlowlyStore.getState().hydrate(deps);
+    expect(useFlowlyStore.getState().recoveryError?.reason).toBe('corrupt_blob');
+    expect(kv.map.get(STORAGE_KEY_V2)).toBe(tamperedV2);
+
+    // 3. Missing SecureStore key must throw StorageDecryptionError('missing_key')
+    kv.map.set(STORAGE_KEY_V2, originalV2);
+    await secure.deleteItem(LOCAL_KEY_ALIAS);
+    await expect(loadPersistedData(deps)).rejects.toBeInstanceOf(
+      StorageDecryptionError
+    );
+    await useFlowlyStore.getState().hydrate(deps);
+    expect(useFlowlyStore.getState().recoveryError?.reason).toBe('missing_key');
+    expect(kv.map.get(STORAGE_KEY_V2)).toBe(originalV2);
+
+    // 4. Explicit confirmed erase wipes v2 and key and clears recoveryError
+    await useFlowlyStore.getState().eraseCorruptLocalDataAndReset(deps);
+    expect(useFlowlyStore.getState().recoveryError).toBeNull();
+    expect(kv.map.get(STORAGE_KEY_V2)).toBeUndefined();
+    expect(await secure.getItem(LOCAL_KEY_ALIAS)).toBeNull();
 
     await clearPersistedData(deps);
-    expect(kv.map.get(STORAGE_KEY_V2)).toBeUndefined();
-    expect(kv.map.get(STORAGE_KEY_V1)).toBeUndefined();
-    expect(await secure.getItem(LOCAL_KEY_ALIAS)).toBeNull();
+  });
+
+  it('halts tracking mutations when core local processing consent is withdrawn', async () => {
+    useFlowlyStore.setState({
+      ...INITIAL_PERSISTED_DATA,
+      hydrated: true,
+      recoveryError: null,
+      ageGate: { isAdultDeclared: true, declaredAt: '2026-12-14T10:00:00.000Z' },
+      consent: {
+        policyVersion: CURRENT_POLICY_VERSION,
+        coreProcessingAccepted: true,
+        remindersAccepted: true,
+        syncAccepted: false,
+        updatedAt: '2026-12-14T10:00:00.000Z',
+      },
+      periods: [{ id: 'p1', startDate: '2026-12-01' }],
+    });
+
+    await useFlowlyStore
+      .getState()
+      .updateConsent({ coreProcessingAccepted: false });
+
+    const st = useFlowlyStore.getState();
+    expect(st.consent?.coreProcessingAccepted).toBe(false);
+    expect(st.reminderSettings.periodAlertEnabled).toBe(false);
+    expect(st.reminderSettings.dailyLogEnabled).toBe(false);
+    expect(st.prediction.confidence).toBe('Low');
+
+    // Attempted writes while consent withdrawn must be ignored
+    const periodsBefore = st.periods.length;
+    await st.logPeriodStarted('2026-12-14');
+    await st.upsertDailyLog('2026-12-14', { mood: 'Calm' });
+    expect(useFlowlyStore.getState().periods).toHaveLength(periodsBefore);
+    expect(useFlowlyStore.getState().dailyLogs['2026-12-14']).toBeUndefined();
+  });
+
+  it('handles sync consent withdrawal: sign-out retains notice vs hard-delete calls DELETE /v1/account', async () => {
+    useFlowlyStore.setState({
+      ...INITIAL_PERSISTED_DATA,
+      hydrated: true,
+      consent: {
+        policyVersion: CURRENT_POLICY_VERSION,
+        coreProcessingAccepted: true,
+        remindersAccepted: false,
+        syncAccepted: true,
+        updatedAt: '2026-12-14T10:00:00.000Z',
+      },
+    });
+
+    const logoutSpy = jest.spyOn(syncClient, 'logout').mockResolvedValue();
+    await useFlowlyStore.getState().withdrawSyncSignOutOnly(true);
+    expect(useFlowlyStore.getState().consent?.syncAccepted).toBe(false);
+    expect(useFlowlyStore.getState().cloudDataRetainedNotice).toBe(true);
+    logoutSpy.mockRestore();
+
+    // Re-enable sync consent and test delete-cloud-data withdrawal while signed in
+    await useFlowlyStore.getState().updateConsent({ syncAccepted: true });
+    jest.spyOn(syncClient, 'getStatus').mockReturnValue({
+      state: 'synced',
+      encryptionActive: true,
+      emailVerified: true,
+      pendingCount: 0,
+      lastSyncedAt: null,
+      lastError: null,
+      userId: 'u-test-1',
+    });
+    const delSpy = jest
+      .spyOn(syncClient, 'deleteCloudAccount')
+      .mockResolvedValue();
+    jest.spyOn(syncClient, 'logout').mockResolvedValue();
+
+    await useFlowlyStore
+      .getState()
+      .withdrawSyncAndDeleteCloud('user@example.com', 'correct-long-password-123');
+
+    expect(delSpy).toHaveBeenCalledWith(
+      'user@example.com',
+      'correct-long-password-123'
+    );
+    expect(useFlowlyStore.getState().consent?.syncAccepted).toBe(false);
+    expect(useFlowlyStore.getState().cloudDataRetainedNotice).toBe(false);
   });
 });

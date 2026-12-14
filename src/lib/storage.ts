@@ -179,13 +179,27 @@ async function getOrCreateLocalKey(
   return key;
 }
 
+export type StorageDecryptionReason = 'missing_key' | 'corrupt_blob';
+
+export class StorageDecryptionError extends Error {
+  readonly reason: StorageDecryptionReason;
+  constructor(reason: StorageDecryptionReason, message: string) {
+    super(message);
+    this.name = 'StorageDecryptionError';
+    this.reason = reason;
+  }
+}
+
 async function decryptV2Envelope(
   rawV2: string,
   secure: SecureKeyValueStore
 ): Promise<PersistedFlowlyData> {
   const keyB64 = await secure.getItem(LOCAL_KEY_ALIAS);
   if (!keyB64) {
-    throw new Error('Local encryption key missing from SecureStore');
+    throw new StorageDecryptionError(
+      'missing_key',
+      'Local encryption key missing from SecureStore'
+    );
   }
   const keyBytes = base64ToBytes(keyB64);
   try {
@@ -196,6 +210,12 @@ async function decryptV2Envelope(
       envelope
     );
     return normalizePersistedData(decrypted);
+  } catch (err) {
+    if (err instanceof StorageDecryptionError) throw err;
+    throw new StorageDecryptionError(
+      'corrupt_blob',
+      err instanceof Error ? err.message : 'Unable to decrypt local data'
+    );
   } finally {
     keyBytes.fill(0);
   }
@@ -204,7 +224,9 @@ async function decryptV2Envelope(
 /**
  * Loads encrypted local state from @flowly/state/v2. If a legacy plaintext
  * @flowly/state/v1 blob exists, migrates it safely: encrypts to v2, verifies v2
- * decrypts and matches, and ONLY THEN deletes v1. Never loses v1 on failure.
+ * decrypts and matches, and ONLY THEN deletes v1.
+ * Throws StorageDecryptionError if v2 exists and cannot be decrypted (never
+ * returns empty state or overwrites v2).
  */
 export async function loadPersistedData(
   deps?: StorageDeps
@@ -221,15 +243,25 @@ export async function loadPersistedData(
         await kv.removeItem(STORAGE_KEY_V1);
       }
       return data;
-    } catch {
-      // Fallback: if v1 still exists intact, recover from v1 rather than losing data
+    } catch (err) {
+      // Only fall back if an intact v1 backup remained from an interrupted migration
       const fallbackV1 = await kv.getItem(STORAGE_KEY_V1);
       if (fallbackV1) {
-        return normalizePersistedData(
-          JSON.parse(fallbackV1) as Partial<PersistedFlowlyData>
-        );
+        try {
+          return normalizePersistedData(
+            JSON.parse(fallbackV1) as Partial<PersistedFlowlyData>
+          );
+        } catch {
+          // If fallback v1 is also unreadable, surface the decryption error
+        }
       }
-      return INITIAL_PERSISTED_DATA;
+      if (err instanceof StorageDecryptionError) {
+        throw err;
+      }
+      throw new StorageDecryptionError(
+        'corrupt_blob',
+        err instanceof Error ? err.message : 'Unable to decrypt local data'
+      );
     }
   }
 

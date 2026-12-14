@@ -9,6 +9,7 @@ import { palette, spacing } from '../theme/tokens';
 
 export default function IndexGate() {
   const hydrated = useFlowlyStore((s) => s.hydrated);
+  const recoveryError = useFlowlyStore((s) => s.recoveryError);
   const ageGate = useFlowlyStore((s) => s.ageGate);
   const consent = useFlowlyStore((s) => s.consent);
   const hasCompletedOnboarding = useFlowlyStore((s) => s.hasCompletedOnboarding);
@@ -23,6 +24,10 @@ export default function IndexGate() {
         </View>
       </SafeAreaView>
     );
+  }
+
+  if (recoveryError) {
+    return <Redirect href="/recovery" />;
   }
 
   const needsConsent =

@@ -22,6 +22,9 @@ import {
   MoodId,
   PersistedFlowlyData,
   ReminderSettings,
+  StorageDecryptionError,
+  StorageDecryptionReason,
+  StorageDeps,
   clearPersistedData,
   loadPersistedData,
   savePersistedData,
@@ -35,11 +38,17 @@ import { syncClient } from './syncBridge';
 
 interface FlowlyStore extends PersistedFlowlyData {
   hydrated: boolean;
+  recoveryError: {
+    reason: StorageDecryptionReason;
+    message: string;
+  } | null;
+  cloudDataRetainedNotice: boolean;
   prediction: CyclePrediction;
   notificationSync: NotificationSyncResult;
   toastMessage: string | null;
 
-  hydrate: () => Promise<void>;
+  hydrate: (deps?: StorageDeps) => Promise<void>;
+  eraseCorruptLocalDataAndReset: (deps?: StorageDeps) => Promise<void>;
   saveFirstLaunchConsent: (input: {
     coreProcessingAccepted: boolean;
     remindersAccepted: boolean;
@@ -53,6 +62,12 @@ interface FlowlyStore extends PersistedFlowlyData {
       >
     >
   ) => Promise<void>;
+  withdrawSyncSignOutOnly: (hadCloudAccount: boolean) => Promise<void>;
+  withdrawSyncAndDeleteCloud: (
+    email: string,
+    loginPassword: string
+  ) => Promise<void>;
+  clearCloudDataRetainedNotice: () => void;
   completeOnboarding: (input: {
     lastPeriodStart: string;
     cycleLength: number;
@@ -109,6 +124,8 @@ let toastTimeout: ReturnType<typeof setTimeout> | null = null;
 export const useFlowlyStore = create<FlowlyStore>((set, get) => ({
   ...INITIAL_PERSISTED_DATA,
   hydrated: false,
+  recoveryError: null,
+  cloudDataRetainedNotice: false,
   prediction: predictNextCycle([], DEFAULT_CYCLE_LENGTH, DEFAULT_PERIOD_LENGTH),
   notificationSync: {
     permission: 'unknown',
@@ -128,16 +145,45 @@ export const useFlowlyStore = create<FlowlyStore>((set, get) => ({
 
   clearToast: () => set({ toastMessage: null }),
 
-  hydrate: async () => {
-    const data = await loadPersistedData();
-    const prediction = recomputePrediction(
-      data.periods,
-      data.defaultCycleLength,
-      data.defaultPeriodLength
+  hydrate: async (deps?: StorageDeps) => {
+    let data: PersistedFlowlyData;
+    try {
+      data = await loadPersistedData(deps);
+    } catch (err) {
+      const decErr =
+        err instanceof StorageDecryptionError
+          ? err
+          : new StorageDecryptionError(
+              'corrupt_blob',
+              err instanceof Error
+                ? err.message
+                : 'Unable to decrypt local data'
+            );
+      set({
+        hydrated: true,
+        recoveryError: {
+          reason: decErr.reason,
+          message: decErr.message,
+        },
+      });
+      return;
+    }
+
+    const canProcess = Boolean(
+      data.ageGate?.isAdultDeclared &&
+        data.consent?.coreProcessingAccepted
     );
+    const prediction = canProcess
+      ? recomputePrediction(
+          data.periods,
+          data.defaultCycleLength,
+          data.defaultPeriodLength
+        )
+      : predictNextCycle([], DEFAULT_CYCLE_LENGTH, DEFAULT_PERIOD_LENGTH);
     set({
       ...data,
       hydrated: true,
+      recoveryError: null,
       prediction,
     });
     await syncClient.initialize().catch(() => {});
@@ -148,6 +194,7 @@ export const useFlowlyStore = create<FlowlyStore>((set, get) => ({
       data.reminderSettings.reliefReminderEnabled;
 
     if (
+      canProcess &&
       data.hasCompletedOnboarding &&
       data.consent?.remindersAccepted &&
       hasAnyReminderOn
@@ -159,6 +206,34 @@ export const useFlowlyStore = create<FlowlyStore>((set, get) => ({
       );
       set({ notificationSync: syncRes });
     }
+  },
+
+  eraseCorruptLocalDataAndReset: async (deps?: StorageDeps) => {
+    await clearPersistedData(deps);
+    await syncClient.logout().catch(() => {});
+    try {
+      const Notifications = await import('expo-notifications');
+      await Notifications.cancelAllScheduledNotificationsAsync();
+    } catch {
+      // Ignore if notifications module unavailable
+    }
+    set({
+      ...INITIAL_PERSISTED_DATA,
+      hydrated: true,
+      recoveryError: null,
+      cloudDataRetainedNotice: false,
+      prediction: predictNextCycle(
+        [],
+        DEFAULT_CYCLE_LENGTH,
+        DEFAULT_PERIOD_LENGTH
+      ),
+      notificationSync: {
+        permission: 'unknown',
+        statusMessage: 'Reminders are off by default.',
+        scheduledPeriodTriggerDate: null,
+        errorDetail: null,
+      },
+    });
   },
 
   saveFirstLaunchConsent: async ({
@@ -213,7 +288,10 @@ export const useFlowlyStore = create<FlowlyStore>((set, get) => ({
     };
 
     let nextReminders = state.reminderSettings;
-    if (!nextConsent.remindersAccepted) {
+    const effectiveRemindersAccepted =
+      nextConsent.coreProcessingAccepted && nextConsent.remindersAccepted;
+
+    if (!effectiveRemindersAccepted) {
       nextReminders = {
         ...state.reminderSettings,
         periodAlertEnabled: false,
@@ -232,13 +310,27 @@ export const useFlowlyStore = create<FlowlyStore>((set, get) => ({
       await syncClient.logout().catch(() => {});
     }
 
+    const nextPrediction = nextConsent.coreProcessingAccepted
+      ? recomputePrediction(
+          state.periods,
+          state.defaultCycleLength,
+          state.defaultPeriodLength
+        )
+      : predictNextCycle([], DEFAULT_CYCLE_LENGTH, DEFAULT_PERIOD_LENGTH);
+
     set({
       consent: nextConsent,
       reminderSettings: nextReminders,
-      notificationSync: !nextConsent.remindersAccepted
+      prediction: nextPrediction,
+      cloudDataRetainedNotice: nextConsent.syncAccepted
+        ? false
+        : state.cloudDataRetainedNotice,
+      notificationSync: !effectiveRemindersAccepted
         ? {
             permission: state.notificationSync.permission,
-            statusMessage: 'Local reminder consent withdrawn; alerts cancelled.',
+            statusMessage: !nextConsent.coreProcessingAccepted
+              ? 'Local processing consent withdrawn; processing and alerts paused.'
+              : 'Local reminder consent withdrawn; alerts cancelled.',
             scheduledPeriodTriggerDate: null,
             errorDetail: null,
           }
@@ -248,6 +340,27 @@ export const useFlowlyStore = create<FlowlyStore>((set, get) => ({
     await savePersistedData(toPersisted(get()));
   },
 
+  withdrawSyncSignOutOnly: async (hadCloudAccount: boolean) => {
+    await get().updateConsent({ syncAccepted: false });
+    set({ cloudDataRetainedNotice: hadCloudAccount });
+  },
+
+  withdrawSyncAndDeleteCloud: async (email: string, loginPassword: string) => {
+    if (syncClient.getStatus().state === 'disabled') {
+      const loginRes = await syncClient.login({ email, loginPassword });
+      if (loginRes.mfaRequired) {
+        throw new Error(
+          'Two-factor authentication is required; re-enable sync to sign in with 2FA before deleting your cloud account.'
+        );
+      }
+    }
+    await syncClient.deleteCloudAccount(email, loginPassword);
+    await get().updateConsent({ syncAccepted: false });
+    set({ cloudDataRetainedNotice: false });
+  },
+
+  clearCloudDataRetainedNotice: () => set({ cloudDataRetainedNotice: false }),
+
   completeOnboarding: async ({
     lastPeriodStart,
     cycleLength,
@@ -256,6 +369,7 @@ export const useFlowlyStore = create<FlowlyStore>((set, get) => ({
     reminderDaysBefore,
   }) => {
     const state = get();
+    if (!state.consent?.coreProcessingAccepted) return;
     const id = `period-${lastPeriodStart}`;
     const startParsed = parseCalendarDate(lastPeriodStart);
     const computedEnd = startParsed
@@ -304,6 +418,7 @@ export const useFlowlyStore = create<FlowlyStore>((set, get) => ({
 
   logPeriodStarted: async (dateStr = todayCalendarDate()) => {
     const state = get();
+    if (!state.consent?.coreProcessingAccepted) return;
     const sorted = sortPeriodsAscending(state.periods);
 
     const nearby = sorted.find((p) => {
@@ -375,6 +490,7 @@ export const useFlowlyStore = create<FlowlyStore>((set, get) => ({
 
   logPeriodEnded: async (dateStr = todayCalendarDate()) => {
     const state = get();
+    if (!state.consent?.coreProcessingAccepted) return;
     const sorted = sortPeriodsAscending(state.periods);
     if (sorted.length === 0) return;
 
@@ -426,6 +542,7 @@ export const useFlowlyStore = create<FlowlyStore>((set, get) => ({
 
   upsertDailyLog: async (dateStr, patch) => {
     const state = get();
+    if (!state.consent?.coreProcessingAccepted) return;
     const current: DailyLog = state.dailyLogs[dateStr] ?? {
       date: dateStr,
       symptoms: [],
@@ -489,6 +606,9 @@ export const useFlowlyStore = create<FlowlyStore>((set, get) => ({
 
   updateReminderSettings: async (patch, requestPermission = true) => {
     const state = get();
+    if (!state.consent?.coreProcessingAccepted) {
+      return state.notificationSync;
+    }
     const reminderSettings: ReminderSettings = {
       ...state.reminderSettings,
       ...patch,
@@ -548,6 +668,8 @@ export const useFlowlyStore = create<FlowlyStore>((set, get) => ({
     set({
       ...INITIAL_PERSISTED_DATA,
       hydrated: true,
+      recoveryError: null,
+      cloudDataRetainedNotice: false,
       prediction: predictNextCycle(
         [],
         DEFAULT_CYCLE_LENGTH,

@@ -32,6 +32,9 @@ export default function SettingsScreen() {
   const reminderSettings = useFlowlyStore((s) => s.reminderSettings);
   const ageGate = useFlowlyStore((s) => s.ageGate);
   const consent = useFlowlyStore((s) => s.consent);
+  const cloudDataRetainedNotice = useFlowlyStore(
+    (s) => s.cloudDataRetainedNotice
+  );
   const notificationSync = useFlowlyStore((s) => s.notificationSync);
   const updateReminderSettings = useFlowlyStore((s) => s.updateReminderSettings);
   const requestNotificationsManually = useFlowlyStore(
@@ -466,7 +469,9 @@ export default function SettingsScreen() {
           {!consent?.syncAccepted && syncStatus.state === 'disabled' ? (
             <View style={styles.dataButtons}>
               <Text style={[styles.purposeText, { fontFamily: typography.fontFamily.regular }]}>
-                Optional encrypted sync consent is off. Turn on Optional Encrypted Sync in Privacy &amp; Consent if you want to back up encrypted records across devices.
+                {cloudDataRetainedNotice
+                  ? 'Cloud sync consent is off and this device is signed out. Previously synced encrypted records remain on the server until you delete your cloud account in Privacy & Consent.'
+                  : 'Optional encrypted sync consent is off. Turn on Optional Encrypted Sync in Privacy & Consent if you want to back up encrypted records across devices.'}
               </Text>
               <Pressable
                 accessibilityRole="button"

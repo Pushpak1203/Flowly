@@ -1,8 +1,10 @@
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { Tabs } from 'expo-router';
+import { Redirect, Tabs } from 'expo-router';
 import { MaterialIcons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { CURRENT_POLICY_VERSION } from '../../lib/storage';
+import { useFlowlyStore } from '../../lib/store';
 import { palette, radii, shadows, typography } from '../../theme/tokens';
 
 type FlowlyTabBarProps = Parameters<
@@ -92,6 +94,21 @@ function FlowlyTabBar({
 }
 
 export default function TabsLayout() {
+  const recoveryError = useFlowlyStore((s) => s.recoveryError);
+  const ageGate = useFlowlyStore((s) => s.ageGate);
+  const consent = useFlowlyStore((s) => s.consent);
+
+  if (recoveryError) {
+    return <Redirect href="/recovery" />;
+  }
+  if (
+    !ageGate?.isAdultDeclared ||
+    !consent?.coreProcessingAccepted ||
+    consent.policyVersion !== CURRENT_POLICY_VERSION
+  ) {
+    return <Redirect href="/consent" />;
+  }
+
   return (
     <Tabs
       screenOptions={{
