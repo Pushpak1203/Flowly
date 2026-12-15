@@ -31,7 +31,8 @@ Every user-facing health, prediction, safety, privacy, and security claim across
 | `"No analytics or ad trackers: Flowly includes zero analytics SDKs and never sells or shares your health data."` | `src/app/consent.tsx:359`; `package.json`; `THIRD_PARTY_REGISTER.md` | Privacy | Verified (`package.json` dependency audit + network audit showing 0 automatic outbound requests) | **keep** |
 | Unused web/navigation packages removed & external storage permissions blocked (`READ/WRITE_EXTERNAL_STORAGE`, `RECORD_AUDIO: false`, `expo-updates` absent) | `package.json`; `app.json:30-53`; `THIRD_PARTY_REGISTER.md` | Privacy / Security | Verified via `npx expo config --type introspect --json` & `package-lock.json` | **keep** |
 | `"Zero backend, zero accounts, zero analytics: ... AsyncStorage (@flowly/state/v1)"` (before Phase 3) | `README.md:5` (prior) | Privacy | Stale after v2 encryption & optional sync backend | **reword** (updated in Phase 3) |
-| `"Estimates only. Not a medical device, contraception, or diagnosis. See a doctor for severe pain or irregular cycles."` | `src/content/legal.ts:15` | Prediction / Safety | Direct product scope & legal disclaimer | **keep** |
+| `"Estimates only. Not a medical device, contraception, or diagnosis. See a doctor for severe pain or irregular cycles."` | `src/content/legal.ts:21-22` | Prediction / Safety | Direct product scope & legal disclaimer | **keep** |
+| `"Flowly does not ask for or verify the user's age. Users of any age may use the app; menstrual health data is sensitive."` + on-device default / deletion contact | `src/content/legal.ts:32-40`; `src/app/consent.tsx`; `src/lib/storage.ts` | Privacy | Verified: zero age gate, zero DOB collection, local default, opt-in sync deletion (`DELETE /v1/account`) | **keep** |
 
 ---
 

@@ -20,7 +20,6 @@ import type { SyncStatusSnapshot } from '../../client-sdk/src';
 import { palette, radii, shadows, spacing, typography } from '../theme/tokens';
 
 export default function PrivacySettingsScreen() {
-  const ageGate = useFlowlyStore((s) => s.ageGate);
   const consent = useFlowlyStore((s) => s.consent);
   const cloudDataRetainedNotice = useFlowlyStore(
     (s) => s.cloudDataRetainedNotice
@@ -211,14 +210,6 @@ export default function PrivacySettingsScreen() {
             {consent?.updatedAt
               ? new Date(consent.updatedAt).toLocaleString()
               : 'Not recorded'}
-          </Text>
-          <Text
-            style={[styles.meta, { fontFamily: typography.fontFamily.regular }]}
-          >
-            18+ confirmation:{' '}
-            {ageGate?.isAdultDeclared
-              ? `Confirmed locally (${new Date(ageGate.declaredAt).toLocaleDateString()})`
-              : 'Not confirmed'}
           </Text>
         </View>
 

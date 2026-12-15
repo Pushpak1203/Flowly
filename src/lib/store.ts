@@ -12,7 +12,6 @@ import {
   todayCalendarDate,
 } from './prediction';
 import {
-  AgeGateRecord,
   CURRENT_POLICY_VERSION,
   ConsentRecord,
   DEFAULT_REMINDER_SETTINGS,
@@ -100,7 +99,6 @@ interface FlowlyStore extends PersistedFlowlyData {
 function toPersisted(state: FlowlyStore): PersistedFlowlyData {
   return {
     version: 2,
-    ageGate: state.ageGate,
     consent: state.consent,
     hasCompletedOnboarding: state.hasCompletedOnboarding,
     defaultCycleLength: state.defaultCycleLength,
@@ -171,10 +169,7 @@ export const useFlowlyStore = create<FlowlyStore>((set, get) => ({
       return;
     }
 
-    const canProcess = Boolean(
-      data.ageGate?.isAdultDeclared &&
-        data.consent?.coreProcessingAccepted
-    );
+    const canProcess = Boolean(data.consent?.coreProcessingAccepted);
     const prediction = canProcess
       ? recomputePrediction(
           data.periods,
@@ -244,10 +239,6 @@ export const useFlowlyStore = create<FlowlyStore>((set, get) => ({
     syncAccepted,
   }) => {
     const now = new Date().toISOString();
-    const ageGate: AgeGateRecord = {
-      isAdultDeclared: true,
-      declaredAt: now,
-    };
     const consent: ConsentRecord = {
       policyVersion: CURRENT_POLICY_VERSION,
       coreProcessingAccepted,
@@ -266,7 +257,6 @@ export const useFlowlyStore = create<FlowlyStore>((set, get) => ({
         };
 
     set({
-      ageGate,
       consent,
       reminderSettings: nextSettings,
     });

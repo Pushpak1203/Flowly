@@ -1,17 +1,19 @@
 # Flowly Privacy Policy
 
-**Version:** 2026-12-14-v2  
-**Effective Date:** December 14, 2026
+**Version:** 2026-12-15-v3  
+**Effective Date:** December 15, 2026
 
 This Privacy Policy explains what data Flowly collects, why Flowly uses it, where it lives, and how you control or delete it. Flowly is operated by [COMPANY_LEGAL_NAME] ("[COMPANY_LEGAL_NAME]", "we", "us"), located at [REGISTERED_ADDRESS].
 
-## 1. Adults Only (18+) and Age Check
+## 1. Age and Children
 
-Flowly is intended only for people aged 18 or older. On first launch, Flowly asks a yes/no question to confirm you are 18 or older.
+Flowly does not ask for or verify the user's age.
 
-If you confirm you are 18 or older, Flowly stores only a local true/false flag and timestamp on your phone. That flag is never sent to any server.
+Users of any age may use the app; menstrual health data is sensitive.
 
-If you select that you are under 18, Flowly exits setup and stores no personal or health data. Flowly never asks for or collects your date of birth or numeric age.
+Data is stored on-device by default; cloud sync is optional and opt-in.
+
+If a parent or guardian believes a child's data was synced and wants it deleted, they can request deletion via [CONTACT_EMAIL] and the in-app deletion option.
 
 ## 2. Data You Enter and Why We Use It
 
@@ -21,7 +23,7 @@ By default, Flowly works offline on your device with no account. Each input has 
 - Daily logs (flow level, symptoms, mood check-in, pain rating 1–10, and optional daily notes): used on your device to show cycle patterns, rank relaxation tips, render mood charts, and surface high-pain alerts.
 - Nutrition craving swap checkboxes: saved on your device to remember items you ticked.
 - Local reminder preferences (period alert toggle, days before period 1–5, daily log toggle/time, self-care toggle): off by default. Used only to schedule local notifications on your phone.
-- Consent and 18+ confirmation record (policy version, timestamps, and per-purpose choices): saved on your device so Flowly respects your permissions and prompts again when policies change.
+- Consent record (policy version, timestamps, and per-purpose choices): saved on your device so Flowly respects your permissions and prompts again when policies change.
 - Optional encrypted sync account data (only if you opt in and sign up): email address (for sign-in, verification, and deletion), a client-derived authentication verifier derived from your login password on your device (never your raw login password), device label (default "Flowly Mobile"), optional 2FA secret, and your encrypted backups.
 
 ## 3. What Flowly Does Not Collect
@@ -86,7 +88,7 @@ Depending on applicable privacy law (including India’s Digital Personal Data P
 
 If a personal data breach affects cloud account records, [COMPANY_LEGAL_NAME] will investigate promptly and notify affected users and required regulators in line with applicable law.
 
-Whenever we materially update this Privacy Policy, we increment our policy version (`2026-12-14-v2`) and ask you to review what changed and re-consent before continuing.
+Whenever we materially update this Privacy Policy, we increment our policy version (`2026-12-15-v3`) and ask you to review what changed and re-consent before continuing.
 
 ## 10. Contact and Grievance Officer
 

@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import {
-  BackHandler,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -11,26 +10,17 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialIcons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import * as Haptics from 'expo-haptics';
-import { BotanicalIllustration } from '../components/Illustrations';
 import { RoseSwitch } from '../components/RoseSwitch';
 import { POLICY_WHAT_CHANGED } from '../content/legal';
 import { CURRENT_POLICY_VERSION } from '../lib/storage';
 import { useFlowlyStore } from '../lib/store';
 import { palette, radii, shadows, spacing, typography } from '../theme/tokens';
 
-type AgeGateStep = 'ask_age' | 'under_18_exit' | 'consent_choices';
-
 export default function ConsentScreen() {
-  const ageGate = useFlowlyStore((s) => s.ageGate);
   const existingConsent = useFlowlyStore((s) => s.consent);
   const hasCompletedOnboarding = useFlowlyStore((s) => s.hasCompletedOnboarding);
   const saveFirstLaunchConsent = useFlowlyStore(
     (s) => s.saveFirstLaunchConsent
-  );
-
-  // If user already passed 18+ gate previously and only policy version updated, skip straight to consent choices
-  const [step, setStep] = useState<AgeGateStep>(
-    ageGate?.isAdultDeclared ? 'consent_choices' : 'ask_age'
   );
 
   // All consent toggles start UNTICKED (false) by default
@@ -54,148 +44,6 @@ export default function ConsentScreen() {
     });
     router.replace(hasCompletedOnboarding ? '/(tabs)' : '/onboarding');
   };
-
-  if (step === 'under_18_exit') {
-    return (
-      <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
-        <ScrollView contentContainerStyle={styles.centeredScroll}>
-          <BotanicalIllustration kind="welcome" width={140} height={112} />
-          <View style={styles.card}>
-            <Text
-              style={[styles.title, { fontFamily: typography.fontFamily.bold }]}
-            >
-              Flowly is currently for adults (18+)
-            </Text>
-            <Text
-              style={[
-                styles.body,
-                { fontFamily: typography.fontFamily.regular },
-              ]}
-            >
-              Thank you for checking Flowly. Under India&apos;s digital privacy rules (DPDP Act), processing cycle and health data for anyone under 18 requires verifiable parental consent, which this version does not support yet.
-            </Text>
-            <Text
-              style={[
-                styles.body,
-                { fontFamily: typography.fontFamily.regular },
-              ]}
-            >
-              No personal data, age, or account information has been saved or sent anywhere.
-            </Text>
-
-            <View style={styles.buttonPair}>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Go back to age question"
-                onPress={() => setStep('ask_age')}
-                style={styles.neutralBtn}
-              >
-                <Text
-                  style={[
-                    styles.neutralBtnText,
-                    { fontFamily: typography.fontFamily.bold },
-                  ]}
-                >
-                  Go back
-                </Text>
-              </Pressable>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Close Flowly"
-                onPress={() => BackHandler.exitApp()}
-                style={styles.secondaryRoseBtn}
-              >
-                <Text
-                  style={[
-                    styles.secondaryRoseBtnText,
-                    { fontFamily: typography.fontFamily.bold },
-                  ]}
-                >
-                  Exit app
-                </Text>
-              </Pressable>
-            </View>
-          </View>
-        </ScrollView>
-      </SafeAreaView>
-    );
-  }
-
-  if (step === 'ask_age') {
-    return (
-      <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
-        <ScrollView contentContainerStyle={styles.centeredScroll}>
-          <BotanicalIllustration kind="welcome" width={140} height={112} />
-          <View style={styles.card}>
-            <View style={styles.badge}>
-              <MaterialIcons name="verified-user" size={16} color={palette.primary} />
-              <Text
-                style={[
-                  styles.badgeText,
-                  { fontFamily: typography.fontFamily.semiBold },
-                ]}
-              >
-                Before we begin
-              </Text>
-            </View>
-            <Text
-              style={[styles.title, { fontFamily: typography.fontFamily.bold }]}
-            >
-              Are you 18 years or older?
-            </Text>
-            <Text
-              style={[
-                styles.body,
-                { fontFamily: typography.fontFamily.regular },
-              ]}
-            >
-              Flowly asks this once to follow privacy rules for health apps. We do not ask for or store your date of birth or exact age, and nothing is sent to a server.
-            </Text>
-
-            <View style={styles.buttonStack}>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Yes, I am 18 or older"
-                onPress={() => {
-                  Haptics.selectionAsync().catch(() => {});
-                  setStep('consent_choices');
-                }}
-                style={styles.neutralChoiceBtn}
-              >
-                <Text
-                  style={[
-                    styles.neutralChoiceText,
-                    { fontFamily: typography.fontFamily.bold },
-                  ]}
-                >
-                  Yes, I am 18 or older
-                </Text>
-              </Pressable>
-
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="No, I am under 18"
-                onPress={() => {
-                  Haptics.selectionAsync().catch(() => {});
-                  setStep('under_18_exit');
-                }}
-                style={styles.neutralChoiceBtn}
-              >
-                <Text
-                  style={[
-                    styles.neutralChoiceText,
-                    { fontFamily: typography.fontFamily.bold },
-                  ]}
-                >
-                  No, I am under 18
-                </Text>
-              </Pressable>
-            </View>
-          </View>
-        </ScrollView>
-      </SafeAreaView>
-    );
-  }
 
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
@@ -460,13 +308,6 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: palette.background,
   },
-  centeredScroll: {
-    flexGrow: 1,
-    justifyContent: 'center',
-    padding: spacing.margin,
-    gap: spacing.lg,
-    alignItems: 'center',
-  },
   scroll: {
     padding: spacing.margin,
     paddingBottom: spacing.xl,
@@ -491,10 +332,6 @@ const styles = StyleSheet.create({
   },
   heading: {
     ...typography.headlineLg,
-    color: palette.onSurface,
-  },
-  title: {
-    ...typography.headlineMd,
     color: palette.onSurface,
   },
   body: {
@@ -530,53 +367,6 @@ const styles = StyleSheet.create({
   cardTitle: {
     ...typography.headlineSm,
     color: palette.onSurface,
-  },
-  buttonStack: {
-    gap: 10,
-    marginTop: 6,
-  },
-  neutralChoiceBtn: {
-    minHeight: 52,
-    borderRadius: radii.full,
-    backgroundColor: palette.surfaceContainerLow,
-    borderWidth: 1,
-    borderColor: palette.outlineVariant,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: 16,
-  },
-  neutralChoiceText: {
-    ...typography.labelLg,
-    color: palette.onSurface,
-  },
-  buttonPair: {
-    flexDirection: 'row',
-    gap: 10,
-    marginTop: 6,
-  },
-  neutralBtn: {
-    flex: 1,
-    minHeight: 48,
-    borderRadius: radii.full,
-    backgroundColor: palette.surfaceContainerLow,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  neutralBtnText: {
-    ...typography.labelLg,
-    color: palette.onSurface,
-  },
-  secondaryRoseBtn: {
-    flex: 1,
-    minHeight: 48,
-    borderRadius: radii.full,
-    backgroundColor: palette.primaryFixed,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  secondaryRoseBtnText: {
-    ...typography.labelLg,
-    color: palette.onPrimaryFixedVariant,
   },
   sageBox: {
     backgroundColor: palette.tertiaryFixed,

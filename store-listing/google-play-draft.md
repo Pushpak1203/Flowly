@@ -29,13 +29,12 @@ Flowly is a personal menstrual cycle log and general wellness companion designed
 - **You stay in control:** Export a JSON copy of your local data anytime, withdraw individual permissions in Settings, or delete local data and optional cloud sync accounts in-app.
 
 **Important Notice**
-- Intended for adults **18 years and older**.
 - Predictions and estimated windows are statistical estimates only—Flowly is **not** a medical device, contraception, or fertility-planning tool. Always consult a qualified doctor for severe pain, very heavy bleeding, unexpected missed periods, or symptoms disrupting daily life.
 
 ---
 
 ## What's New (Play Release Notes Draft)
 
-- Added first-launch 18+ age check and separate, off-by-default privacy controls for local tracking, neutral local reminders, and optional encrypted sync.
+- Added separate, off-by-default privacy controls for local tracking, neutral local reminders, and optional encrypted sync (with no age verification step).
 - Encrypted local app state on-device with XChaCha20-Poly1305 and Android Keystore key storage, plus an explicit data-recovery screen if a key cannot be read.
 - Added in-app Privacy Policy, Terms of Service, and Medical Disclaimer screens with same-screen prediction qualifiers.

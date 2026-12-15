@@ -13,10 +13,10 @@ export interface LegalDocument {
   sections: LegalSection[];
 }
 
-export const POLICY_VERSION = '2026-12-14-v2';
-export const POLICY_EFFECTIVE_DATE = 'December 14, 2026';
+export const POLICY_VERSION = '2026-12-15-v3';
+export const POLICY_EFFECTIVE_DATE = 'December 15, 2026';
 export const POLICY_WHAT_CHANGED =
-  'Published our full Privacy Policy, Terms of Service, and Medical Disclaimer (effective December 14, 2026) and updated device-recovery and consent withdrawal controls.';
+  'Removed the age confirmation requirement and updated our Age and Children privacy policy disclosures (effective December 15, 2026).';
 
 export const MEDICAL_BANNER_TEXT =
   'Estimates only. Not a medical device, contraception, or diagnosis. See a doctor for severe pain or irregular cycles.';
@@ -29,12 +29,13 @@ export const PRIVACY_POLICY_DOC: LegalDocument = {
     'This Privacy Policy explains what data Flowly collects, why Flowly uses it, where it lives, and how you control or delete it. Flowly is operated by [COMPANY_LEGAL_NAME] ("[COMPANY_LEGAL_NAME]", "we", "us"), located at [REGISTERED_ADDRESS].',
   sections: [
     {
-      id: 'adults-only',
-      heading: '1. Adults Only (18+) and Age Check',
+      id: 'age-and-children',
+      heading: '1. Age and Children',
       paragraphs: [
-        'Flowly is intended only for people aged 18 or older. On first launch, Flowly asks a yes/no question to confirm you are 18 or older.',
-        'If you confirm you are 18 or older, Flowly stores only a local true/false flag and timestamp on your phone. That flag is never sent to any server.',
-        'If you select that you are under 18, Flowly exits setup and stores no personal or health data. Flowly never asks for or collects your date of birth or numeric age.',
+        "Flowly does not ask for or verify the user's age.",
+        'Users of any age may use the app; menstrual health data is sensitive.',
+        'Data is stored on-device by default; cloud sync is optional and opt-in.',
+        "If a parent or guardian believes a child's data was synced and wants it deleted, they can request deletion via [CONTACT_EMAIL] and the in-app deletion option.",
       ],
     },
     {
@@ -48,7 +49,7 @@ export const PRIVACY_POLICY_DOC: LegalDocument = {
         'Daily logs (flow level, symptoms, mood check-in, pain rating 1–10, and optional daily notes): used on your device to show cycle patterns, rank relaxation tips, render mood charts, and surface high-pain alerts.',
         'Nutrition craving swap checkboxes: saved on your device to remember items you ticked.',
         'Local reminder preferences (period alert toggle, days before period 1–5, daily log toggle/time, self-care toggle): off by default. Used only to schedule local notifications on your phone.',
-        'Consent and 18+ confirmation record (policy version, timestamps, and per-purpose choices): saved on your device so Flowly respects your permissions and prompts again when policies change.',
+        'Consent record (policy version, timestamps, and per-purpose choices): saved on your device so Flowly respects your permissions and prompts again when policies change.',
         'Optional encrypted sync account data (only if you opt in and sign up): email address (for sign-in, verification, and deletion), a client-derived authentication verifier derived from your login password on your device (never your raw login password), device label (default "Flowly Mobile"), optional 2FA secret, and your encrypted backups.',
       ],
     },
@@ -152,10 +153,11 @@ export const TERMS_OF_SERVICE_DOC: LegalDocument = {
     'These Terms govern your use of the Flowly mobile application provided by [COMPANY_LEGAL_NAME] ("[COMPANY_LEGAL_NAME]", "we", "us"). By using Flowly, you agree to these Terms.',
   sections: [
     {
-      id: 'eligibility',
-      heading: '1. Eligibility (18+ Only)',
+      id: 'scope',
+      heading: '1. Scope and Account Use',
       paragraphs: [
-        'You must be at least 18 years old to use Flowly. By confirming that you are 18 or older on first launch, you represent that you meet this requirement.',
+        'Flowly does not ask for or verify your age. Menstrual health data is sensitive, and local tracking works on your phone without creating an account.',
+        'If you choose to opt into optional encrypted cloud sync, please review our Privacy Policy and keep your login credentials, encryption passphrase, and Recovery Key safe.',
       ],
     },
     {

@@ -39,11 +39,6 @@ export interface ReminderSettings {
 
 export const CURRENT_POLICY_VERSION = POLICY_VERSION;
 
-export interface AgeGateRecord {
-  isAdultDeclared: boolean;
-  declaredAt: string; // ISO timestamp; stored locally only, never sent to server
-}
-
 export interface ConsentRecord {
   policyVersion: string;
   coreProcessingAccepted: boolean;
@@ -54,7 +49,6 @@ export interface ConsentRecord {
 
 export interface PersistedFlowlyData {
   version: 2;
-  ageGate: AgeGateRecord | null;
   consent: ConsentRecord | null;
   hasCompletedOnboarding: boolean;
   defaultCycleLength: number;
@@ -85,7 +79,6 @@ export const DEFAULT_REMINDER_SETTINGS: ReminderSettings = {
 
 export const INITIAL_PERSISTED_DATA: PersistedFlowlyData = {
   version: 2,
-  ageGate: null,
   consent: null,
   hasCompletedOnboarding: false,
   defaultCycleLength: 28,
@@ -114,19 +107,9 @@ function getDeps(deps?: StorageDeps) {
 }
 
 function normalizePersistedData(
-  parsed: Partial<PersistedFlowlyData> & { version?: number }
+  parsed: Partial<PersistedFlowlyData> & { version?: number; ageGate?: unknown }
 ): PersistedFlowlyData {
-  const ageGate =
-    parsed.ageGate && typeof parsed.ageGate.isAdultDeclared === 'boolean'
-      ? {
-          isAdultDeclared: Boolean(parsed.ageGate.isAdultDeclared),
-          declaredAt:
-            typeof parsed.ageGate.declaredAt === 'string'
-              ? parsed.ageGate.declaredAt
-              : new Date().toISOString(),
-        }
-      : null;
-
+  // Legacy installs may include an obsolete ageGate property; strip it cleanly on load.
   const consent =
     parsed.consent && typeof parsed.consent.policyVersion === 'string'
       ? {
@@ -143,7 +126,6 @@ function normalizePersistedData(
 
   return {
     version: 2,
-    ageGate,
     consent,
     hasCompletedOnboarding: Boolean(parsed.hasCompletedOnboarding),
     defaultCycleLength:

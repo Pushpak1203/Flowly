@@ -38,13 +38,14 @@ All health data (`periods`, `dailyLogs` including flow, symptoms, mood, pain 1â€
 - **Analytics / Usage Telemetry / Crash Diagnostics:** Zero analytics SDKs (`package.json`, `THIRD_PARTY_REGISTER.md`).
 - **Advertising ID / Ad SDKs:** None present (`package.json`).
 - **Push Notification Tokens:** Zero remote push tokens requested (`src/features/reminders/notifications.ts` schedules local notifications only; zero `getExpoPushTokenAsync` or `getDevicePushTokenAsync` calls).
-- **Date of Birth / Exact Age:** Never collected (`src/app/consent.tsx:143-191`; `src/lib/storage.ts:41-44`).
+- **Date of Birth / Age:** Flowly does not ask for, collect, or verify age or date of birth (`src/app/consent.tsx`, `src/lib/storage.ts`). Menstrual health data is stored on-device by default, and cloud sync is optional and opt-in.
 - **Optional HIBP Check (`HIBP_ENABLED` defaults `'false'`) & Alert Webhook (`ALERT_WEBHOOK_URL` unset by default):** When HIBP is enabled on server, sends only the first 5 hex characters of SHA-1 of the client-derived auth verifier (`server/src/security/breachedPasswords.ts:47-60`, `server/src/config.ts:25-30`).
 - **Phone Dialer Links (`tel:14416`, `tel:18008914416`, `tel:112`):** User-tapped OS dialer handoff only (`src/app/(tabs)/mood.tsx:26-43, 408`); sends no data over any API.
 
 ---
 
 ## 4. Play Store Declarations Checklist Before Submission
-1. Host `/legal/site/privacy-policy.html` at a public HTTPS URL (`[PUBLIC_PRIVACY_POLICY_URL]`) and paste into Google Play Console -> App content -> Privacy policy AND Data Safety.
-2. Host a public account-deletion page (`[PUBLIC_DELETE_ACCOUNT_URL]`, to be created in Phase 6) and paste into Data Safety -> Delete account URL.
-3. Confirm whether `[HOSTING_PROVIDER_AND_REGION]` is AWS Mumbai (`ap-south-1`) or another region and update placeholders before publishing.
+1. **DECISION REQUIRED â€” Target Audience & Content (Play Console):** Because Flowly does not ask for or verify user age, **do not** declare that the app restricts access to adults or requires age confirmation. You (with legal counsel) must decide and configure Google Play Console's **Target audience and content** age-band declaration before submission, and check Google Play Families / COPPA / GDPR-K / DPDP Act obligations.
+2. Host `/legal/site/privacy-policy.html` at a public HTTPS URL (`[PUBLIC_PRIVACY_POLICY_URL]`) and paste into Google Play Console -> App content -> Privacy policy AND Data Safety.
+3. Host a public account-deletion page (`[PUBLIC_DELETE_ACCOUNT_URL]`, to be created in Phase 6) and paste into Data Safety -> Delete account URL.
+4. Confirm whether `[HOSTING_PROVIDER_AND_REGION]` is AWS Mumbai (`ap-south-1`) or another region and update placeholders before publishing.

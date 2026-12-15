@@ -95,14 +95,12 @@ function FlowlyTabBar({
 
 export default function TabsLayout() {
   const recoveryError = useFlowlyStore((s) => s.recoveryError);
-  const ageGate = useFlowlyStore((s) => s.ageGate);
   const consent = useFlowlyStore((s) => s.consent);
 
   if (recoveryError) {
     return <Redirect href="/recovery" />;
   }
   if (
-    !ageGate?.isAdultDeclared ||
     !consent?.coreProcessingAccepted ||
     consent.policyVersion !== CURRENT_POLICY_VERSION
   ) {

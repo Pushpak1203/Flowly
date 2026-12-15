@@ -37,5 +37,5 @@ If a Story sticker/poll/link asks users anything that collects **personal or hea
    - **What is collected:** e.g., *"Your survey answers (and optional email if you enter one)."* Do NOT ask for period dates/health logs unless essential.
    - **Why:** *"To improve Flowly design and features."*
    - **Retention & withdrawal/deletion:** *"Stored only until `[SURVEY_RETENTION_DATE]` and deleted upon request. You can skip any question or ask us to delete your response anytime at `[CONTACT_EMAIL]`."*
-   - **Age limit:** *"For respondents aged 18+ only."*
+   - **Audience notice:** State clearly if a survey is intended for adult respondents only (or consult legal review before surveying minors).
 2. Anonymous Instagram built-in Poll/Slider stickers do not give Flowly raw phone/email unless users DM you—still avoid asking sensitive personal health questions in public DMs or story replies.

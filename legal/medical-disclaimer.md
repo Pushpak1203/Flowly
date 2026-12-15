@@ -1,7 +1,7 @@
 # Flowly Medical Disclaimer
 
-**Version:** 2026-12-14-v2  
-**Effective Date:** December 14, 2026
+**Version:** 2026-12-15-v3  
+**Effective Date:** December 15, 2026
 
 Please read this disclaimer carefully before relying on any cycle window, phase label, relief practice, mood insight, or nutrition suggestion inside Flowly.
 

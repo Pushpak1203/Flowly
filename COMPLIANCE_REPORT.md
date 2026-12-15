@@ -1,7 +1,7 @@
 # Flowly Compliance & Privacy Audit Report
 
-**Status:** Phase 4 Complete — Committed as `Phase 4` (Awaiting User Approval for Phase 5)  
-**Audit Date:** December 14, 2026  
+**Status:** Phase 4 Complete; Age Consent Requirement Removed (Awaiting Review — Uncommitted)  
+**Audit Date:** December 15, 2026  
 **Primary Jurisdiction:** India (Digital Personal Data Protection Act, 2023; CCPA Guidelines for Prevention and Regulation of Dark Patterns, 2023)  
 **Secondary Design Target:** GDPR extensibility; Google Play Android distribution & Expo Go testing  
 
@@ -12,7 +12,7 @@
 Flowly is currently a local-first Expo (React Native) menstrual cycle companion (`src/`) paired with an optional end-to-end encrypted (E2EE) sync SDK (`/client-crypto`, `/client-sdk`) and Fastify/PostgreSQL backend (`/server`). No ad SDKs, third-party analytics, or crash-reporting SDKs are present, and no fabricated testimonials or reviews exist.
 
 However, **several critical DPDP Act, Dark Patterns, Google Play, storage-encryption, and accessibility gaps were found** and must be addressed in Phases 1–6 before release:
-1. **No first-launch granular consent flow or age gate** (`onboarding.tsx` goes straight to cycle inputs; `periodAlertEnabled` and `dailyLogEnabled` default to `true`).
+1. **No first-launch granular consent flow** (`onboarding.tsx` goes straight to cycle inputs; `periodAlertEnabled` and `dailyLogEnabled` default to `true`).
 2. **Local health logs are stored in plaintext JSON inside `AsyncStorage`** (`@flowly/state/v1` in `src/lib/storage.ts`) when cloud sync is off (encrypted-at-rest local cache exists only inside `client-sdk` when sync is active).
 3. **No in-app or `/legal/` Privacy Policy, Terms of Service, or public account-deletion web form** (Google Play mandatory).
 4. **In-app `"Delete all data"` only wipes local AsyncStorage**—it does not trigger cloud `DELETE /v1/account` when sync is active.
@@ -146,11 +146,10 @@ However, **several critical DPDP Act, Dark Patterns, Google Play, storage-encryp
 
 ---
 
-## (f) Date of Birth / Age Collection & Age Gate
+## (f) Date of Birth / Age Collection
 
-- **Current State:** Flowly collects **neither date of birth nor age** anywhere in `src/`, `client-crypto/`, `client-sdk/`, or `server/`.
-- **Phase 1 Decision Recorded (DPDP Act 2023 Sec. 9):** Implemented a self-declared **18+ Yes/No age gate** at first launch (`src/app/consent.tsx`). Does **not** collect date of birth or numeric age. Selecting `"No, I am under 18"` shows a calm exit screen, stores zero personal/health data, and prevents sync account creation. Selecting `"Yes, I am 18 or older"` stores only `{ isAdultDeclared: true, declaredAt }` locally (`AgeGateRecord` inside encrypted `@flowly/state/v2`, never sent to the server).
-- **Future Work Flagged:** If under-18 users are supported in a future release, verifiable parental consent must be implemented per DPDP Act 2023 Section 9 before storing any child data.
+- **Current State:** Flowly does **not** ask for, collect, or verify age, age range, or date of birth anywhere in `src/`, `client-crypto/`, `client-sdk/`, or `server/`.
+- **Product Decision Recorded:** Any earlier experimental age gate was completely removed (`consent.tsx`, `storage.ts`, `store.ts`, `privacy.tsx`, `index.tsx`). Flowly opens directly to granular tracking/notification/sync consent without age checks. See **Known Legal Risk (Requires Legal Review)** below.
 
 ---
 
@@ -186,9 +185,9 @@ Other accessibility items observed for Phase 5:
    - Encrypts all local state (`@flowly/state/v2`) using `XChaCha20-Poly1305` (`client-crypto/src/records.ts`) — zero new native modules, Expo Go compatible.
    - Safe migration reads legacy plaintext `@flowly/state/v1`, writes encrypted `v2`, verifies decryption round-trip and record counts, and **only then** deletes `v1`. If key creation or verification fails, `v1` is preserved intact.
    - Set `"allowBackup": false` under `expo.android` in `app.json` so Android Auto Backup cannot restore encrypted blobs without OS Keystore keys.
-2. **Age Gate & Granular Versioned Consent (`src/app/consent.tsx`, `src/app/privacy.tsx`, `src/app/index.tsx`, `src/lib/store.ts`):**
-   - Added first-launch 18+ self-declaration gate + unticked granular consent toggles (Required: local cycle data processing; Optional: local reminders; Optional: encrypted cloud sync; zero analytics/ads notice).
-   - Consent is stored with `CURRENT_POLICY_VERSION = '2026-12-14-v1'` and timestamp; users are re-prompted if `policyVersion` changes.
+2. **Granular Versioned Consent (`src/app/consent.tsx`, `src/app/privacy.tsx`, `src/app/index.tsx`, `src/lib/store.ts`):**
+   - Added first-launch unticked granular consent toggles (Required: local cycle data processing; Optional: local reminders; Optional: encrypted cloud sync; zero analytics/ads notice).
+   - Consent is stored with `CURRENT_POLICY_VERSION` (`2026-12-15-v3`) and timestamp; users are re-prompted when `policyVersion` changes. Note legacy persisted blobs containing an obsolete `ageGate` property migrate cleanly without error via `normalizePersistedData` in `src/lib/storage.ts`.
    - Added `Settings > Privacy & Consent` (`src/app/privacy.tsx`) to inspect and withdraw any consent at any time (withdrawing reminder consent cancels scheduled local notifications; withdrawing sync consent disconnects `syncClient`).
    - Optional Encrypted Sync setup in `src/app/settings.tsx` is gated behind `consent.syncAccepted`.
 3. **Reminders Default OFF & Local-Only Confirmation (`src/lib/storage.ts`, `src/app/onboarding.tsx`, `src/app/settings.tsx`, `src/features/reminders/notifications.ts`):**
@@ -239,7 +238,7 @@ Other accessibility items observed for Phase 5:
 
 | Policy / UI Claim | Verified File & Line Evidence |
 | :--- | :--- |
-| Flowly asks an 18+ yes/no question locally, stores only `{ isAdultDeclared: true, declaredAt }`, never collects DOB or exact age, and stores nothing on under-18 selection. | `src/app/consent.tsx:57-196`; `src/lib/storage.ts:41-44` (`AgeGateRecord`). |
+| Flowly does not ask for or verify the user's age, stores no age/DOB fields, keeps data on-device by default, and offers opt-in sync deletion (`DELETE /v1/account` or `[CONTACT_EMAIL]`). | `src/app/consent.tsx:1-340`; `src/lib/storage.ts:41-65, 114-145`; `server/src/routes/account.ts:70-108`. |
 | Cycle defaults, period history, daily logs (`flow`, `symptoms`, `mood`, `painLevel`, `notes`), reminder settings, and craving swaps power local features without requiring an account. | `src/lib/storage.ts:21-65`; `src/app/onboarding.tsx:70-76`; `src/features/tracking/DayLogBottomSheet.tsx:168-300`; `src/app/(tabs)/relief.tsx:117-146`; `src/app/(tabs)/mood.tsx:110-156`; `src/app/(tabs)/nutrition.tsx:19, 226-232`. |
 | Local `@flowly/state/v2` health entries, notes, and consent are encrypted on-device with `XChaCha20-Poly1305` and a 256-bit key held in `expo-secure-store` (`flowly_local_state_key_v1`); `android.allowBackup` is `false`. | `src/lib/storage.ts:68-73, 169-202, 269-287`; `client-crypto/src/records.ts:38-59`; `app.json:19` (`"allowBackup": false`). |
 | Decrypting failure (`@flowly/state/v2` missing key or corrupted blob) shows a recovery screen (`Try again` / `Erase and start fresh`) instead of starting blank or overwriting. | `src/lib/storage.ts:182-270`; `src/lib/store.ts:144-164`; `src/app/recovery.tsx:14-141`; `src/app/index.tsx:28-30`. |
@@ -252,10 +251,16 @@ Other accessibility items observed for Phase 5:
 
 ---
 
-## NEEDS LEGAL REVIEW
+## Known Legal Risk & Items Needing Legal Review
 
-The following items are implemented cleanly as technical/structural drafts and **require qualified legal counsel review** before Google Play submission:
-1. **DPDP Act 2023 & Child/Adult Age Policy:** Confirm that restricting Flowly to self-declared **18+ only** (with immediate exit and zero data stored for under-18 selections) meets DPDP Act 2023 Section 9 expectations without DOB collection, and verify notice wording for Grievance Redressal (`Section 13`) and Breach Notification (`Section 8(6)`).
+> **Known Legal Risk (Requires Legal Review):** Age consent and age checking were removed by product decision—Flowly does not ask for or verify the user's age, and users of any age can run the app. Menstrual health data is sensitive personal data. Open items requiring qualified legal counsel review before launch:
+> 1. **DPDP Act 2023 child-data provisions (India):** Assess Section 9 obligations where no age check or guardian workflow is enforced for minors accessing health tracking or optional cloud sync.
+> 2. **Google Play Families policy & Target Audience declaration:** Operator must choose and validate the Play Console target-audience age-band declaration accurately without claiming age restrictions that the app does not enforce.
+> 3. **COPPA (US) and GDPR-K (EU):** If Flowly is reachable from the US or EU/EEA, evaluate COPPA and GDPR Article 8 applicability when no age check is present.
+> *(Note: Flowly makes no claim of compliance with these child-privacy statutes pending legal review.)*
+
+The following additional items **require qualified legal counsel review** before Google Play submission:
+1. **Grievance Redressal & Breach Notification Notices:** Verify DPDP Act notice wording in `legal/privacy-policy.md`.
 2. **Jurisdiction, Governing Law, and Liability Clauses:** Fill `[GOVERNING_LAW_AND_COURTS]` and review limitation-of-liability / warranty waivers under Indian Contract Act & Consumer Protection Act (CCPA) rules in `legal/terms-of-service.md`.
 3. **Retention Periods & Deletion SLA:** Confirm concrete numbers for `[RETENTION_PERIODS]` (active accounts, inactive accounts, security `audit_events`, and rolling database backups) and `[DELETION_SLA_DAYS]` in `legal/privacy-policy.md`.
 4. **Medical Device Boundary & Disclaimers:** Verify that India CDSCO / app-store software-as-a-medical-device (SaMD) wellness carve-outs are satisfied by `legal/medical-disclaimer.md` and UI wording (especially `"High/Medium/Low confidence"` and irregularity `"consider consulting a doctor"` notes).
@@ -277,8 +282,8 @@ Every placeholder below appears across `/legal/*.md`, `/legal/site/*.html`, and 
 
 *(Additional deployment config placeholders from Phase 0: `[PUBLIC_PRIVACY_POLICY_URL]`, `[PUBLIC_TERMS_URL]`, `[PUBLIC_DELETE_ACCOUNT_URL]`, `[SYNC_API_BASE_URL]`.)*
 
-### Resolved Decisions
-- **Age Policy (DPDP Act Sec. 9):** Self-declared **18+ gate** (no DOB/age collected); under-18 parental-consent branch deferred to a future release.
+### Resolved Product Decisions
+- **Age Consent Policy:** Age confirmation / age checking removed by product decision (`consent.tsx`, `storage.ts`); see **Known Legal Risk** above (`requires legal review`).
 - **Web Target (`app.json`):** Removed `"web"` and `"web"` npm script; Android-first only; Cookie Policy & banner out of scope.
 
 ---
@@ -293,7 +298,7 @@ Every placeholder below appears across `/legal/*.md`, `/legal/site/*.html`, and 
 | `src/features/reminders/notifications.ts:169-170, 186-187` | Sensitive cue text on lock screen | Neutralized daily check-in and self-care prompts | `"Daily Flowly check-in: How is your body and heart feeling today?"` | `"Reminder from Flowly: Take a quiet moment whenever you are ready."` |
 | `src/app/onboarding.tsx:310-335` | Optional step missing equally visible Skip button | Added explicit `"Skip (keep off)"` button on Card 4 (`Period reminder (optional)`) with reminders defaulting OFF | Switch only (off by default, no Skip button) | `"Optional — skipped by default..."` + `"Skip (keep off)"` pill button |
 | `src/app/settings.tsx:213-235` | Re-prompting after notification permission refusal (nagging) | Hid `"Allow notifications"` button once `permission === 'denied'`; kept only a calm status note + optional `"Open OS Settings"` action | `"Allow notifications"` shown even when `denied` | Shows `"Allow notifications"` only when `permission === 'unknown'`; when `denied`, shows `"Open OS Settings"` only |
-| `src/app/consent.tsx:35-38, 155-190` | Interface interference / pre-ticked defaults | Kept Yes/No 18+ buttons visually neutral & equal weight; all consent toggles unticked (`false`) by default; Legal links accessible prior to acceptance | (Implemented in Phase 1 + verified equal weight in Phase 3) | Neutral choice buttons; all switches start `false` |
+| `src/app/consent.tsx:16-30` | Interface interference / pre-ticked defaults | All consent toggles unticked (`false`) by default; Legal links accessible prior to acceptance | (Implemented in Phase 1 + age check removed post-Phase 4) | All switches start `false` |
 | All screens & content JSONs | Streaks / guilt copy / confirmshaming / disguised ads | Verified zero streaks (`"missed X days"`, `"broke streak"`), zero confirmshaming, zero urgency countdowns, and zero ads across all app/store files | None introduced | Verified absent (`claimsAudit.test.ts`) |
 
 ### B. Fake Content Re-Verification

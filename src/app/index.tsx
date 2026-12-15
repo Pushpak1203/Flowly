@@ -10,7 +10,6 @@ import { palette, spacing } from '../theme/tokens';
 export default function IndexGate() {
   const hydrated = useFlowlyStore((s) => s.hydrated);
   const recoveryError = useFlowlyStore((s) => s.recoveryError);
-  const ageGate = useFlowlyStore((s) => s.ageGate);
   const consent = useFlowlyStore((s) => s.consent);
   const hasCompletedOnboarding = useFlowlyStore((s) => s.hasCompletedOnboarding);
 
@@ -31,7 +30,6 @@ export default function IndexGate() {
   }
 
   const needsConsent =
-    !ageGate?.isAdultDeclared ||
     !consent ||
     !consent.coreProcessingAccepted ||
     consent.policyVersion !== CURRENT_POLICY_VERSION;

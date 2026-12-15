@@ -23,6 +23,17 @@ const BANNED_PHRASES: RegExp[] = [
   /\b(?:dpdp|gdpr)\s+compliant\b/i,
 ];
 
+const BANNED_AGE_PHRASES: RegExp[] = [
+  /\b18 or older\b/i,
+  /\bmust be at least\b/i,
+  /\bnot intended for children\b/i,
+  /\bparental consent\b/i,
+  /\bdo not knowingly collect\b/i,
+  /\bage verified\b/i,
+  /\bonly for users 18\+/i,
+  /\bnot directed at children\b/i,
+];
+
 function collectUserFacingFiles(dir: string): string[] {
   const out: string[] = [];
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -37,7 +48,7 @@ function collectUserFacingFiles(dir: string): string[] {
   return out;
 }
 
-describe('Phase 3 banned claims, fertile-toggle & dark-pattern text guard', () => {
+describe('Phase 3 banned claims, age-removal & dark-pattern text guard', () => {
   it('contains no banned health, accuracy, review, or security phrases in user-facing files', () => {
     const root = path.resolve(__dirname, '../../..');
     const files = [
@@ -52,6 +63,34 @@ describe('Phase 3 banned claims, fertile-toggle & dark-pattern text guard', () =
     for (const file of files) {
       const content = fs.readFileSync(file, 'utf8');
       for (const rx of BANNED_PHRASES) {
+        const match = content.match(rx);
+        if (match) {
+          violations.push(`${path.relative(root, file)}: matched "${match[0]}"`);
+        }
+      }
+    }
+
+    expect(violations).toEqual([]);
+  });
+
+  it('contains no prohibited age-restriction or parental-consent phrases across any document or app source', () => {
+    const root = path.resolve(__dirname, '../../..');
+    const allDocsAndSrc = [
+      ...collectUserFacingFiles(path.join(root, 'src')),
+      ...collectUserFacingFiles(path.join(root, 'legal')),
+      ...collectUserFacingFiles(path.join(root, 'docs')),
+      ...collectUserFacingFiles(path.join(root, 'store-listing')),
+      path.join(root, 'app.json'),
+      path.join(root, 'README.md'),
+      path.join(root, 'CLAIMS_REGISTER.md'),
+      path.join(root, 'COMPLIANCE_REPORT.md'),
+      path.join(root, 'THIRD_PARTY_REGISTER.md'),
+    ];
+
+    const violations: string[] = [];
+    for (const file of allDocsAndSrc) {
+      const content = fs.readFileSync(file, 'utf8');
+      for (const rx of BANNED_AGE_PHRASES) {
         const match = content.match(rx);
         if (match) {
           violations.push(`${path.relative(root, file)}: matched "${match[0]}"`);

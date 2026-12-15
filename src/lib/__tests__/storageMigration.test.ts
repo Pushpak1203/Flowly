@@ -94,8 +94,8 @@ describe('Encrypted local storage, recovery & consent enforcement', () => {
     expect(DEFAULT_REMINDER_SETTINGS.dailyLogEnabled).toBe(false);
     expect(DEFAULT_REMINDER_SETTINGS.reliefReminderEnabled).toBe(false);
     expect(INITIAL_PERSISTED_DATA.consent).toBeNull();
-    expect(INITIAL_PERSISTED_DATA.ageGate).toBeNull();
     expect(INITIAL_PERSISTED_DATA.showFertileWindow).toBe(false);
+    expect('ageGate' in INITIAL_PERSISTED_DATA).toBe(false);
   });
 
   it('encrypts persisted state with real XChaCha20-Poly1305 (no mocked crypto)', async () => {
@@ -108,7 +108,6 @@ describe('Encrypted local storage, recovery & consent enforcement', () => {
 
     const sample: PersistedFlowlyData = {
       version: 2,
-      ageGate: { isAdultDeclared: true, declaredAt: '2026-12-14T10:00:00.000Z' },
       consent: {
         policyVersion: CURRENT_POLICY_VERSION,
         coreProcessingAccepted: true,
@@ -202,7 +201,83 @@ describe('Encrypted local storage, recovery & consent enforcement', () => {
     expect(kv.map.get(STORAGE_KEY_V2)).toBeDefined();
     expect(kv.map.get(STORAGE_KEY_V2)).not.toContain('Legacy-Migrated-Note');
     expect(migrated.consent).toBeNull();
-    expect(migrated.ageGate).toBeNull();
+    expect('ageGate' in migrated).toBe(false);
+  });
+
+  it('migrates old v2 blobs containing obsolete ageGate cleanly without forcing re-consent when policyVersion matches', async () => {
+    const kv = createMemoryKvStore();
+    const secure = new MemorySecureStoreAdapter();
+    const deps: StorageDeps = { kvStore: kv, secureStore: secure };
+
+    // Simulate legacy install containing old ageGate field alongside matching consent policyVersion
+    const oldShapeWithAge = {
+      version: 2,
+      ageGate: { isAdultDeclared: true, declaredAt: '2026-12-14T10:00:00.000Z' },
+      consent: {
+        policyVersion: CURRENT_POLICY_VERSION,
+        coreProcessingAccepted: true,
+        remindersAccepted: false,
+        syncAccepted: false,
+        updatedAt: '2026-12-14T10:00:00.000Z',
+      },
+      hasCompletedOnboarding: true,
+      defaultCycleLength: 28,
+      defaultPeriodLength: 5,
+      periods: [{ id: 'old-1', startDate: '2026-12-01' }],
+      dailyLogs: {},
+      reminderSettings: { ...DEFAULT_REMINDER_SETTINGS },
+      showFertileWindow: false,
+      completedSwaps: [],
+    };
+    // Cast to satisfy TS so we test reading legacy shape persisted on disk
+    await savePersistedData(
+      oldShapeWithAge as unknown as PersistedFlowlyData,
+      deps
+    );
+
+    const loaded = await loadPersistedData(deps);
+    expect('ageGate' in loaded).toBe(false);
+    expect(loaded.consent?.coreProcessingAccepted).toBe(true);
+    expect(loaded.consent?.policyVersion).toBe(CURRENT_POLICY_VERSION);
+    expect(loaded.periods).toEqual([{ id: 'old-1', startDate: '2026-12-01' }]);
+
+    await useFlowlyStore.getState().hydrate(deps);
+    const hydratedConsent = useFlowlyStore.getState().consent;
+    expect(hydratedConsent?.coreProcessingAccepted).toBe(true);
+    expect(hydratedConsent?.policyVersion).toBe(CURRENT_POLICY_VERSION);
+    expect(useFlowlyStore.getState().prediction.expectedStartDate).toBeTruthy();
+
+    await savePersistedData(loaded, deps);
+    const reloadedAfterSave = await loadPersistedData(deps);
+    expect('ageGate' in reloadedAfterSave).toBe(false);
+  });
+
+  it('completes consent flow without requiring or storing any age field', async () => {
+    useFlowlyStore.setState({
+      ...INITIAL_PERSISTED_DATA,
+      hydrated: true,
+      recoveryError: null,
+    });
+    const kv = createMemoryKvStore();
+    const secure = new MemorySecureStoreAdapter();
+    // Save state cleanly via store action & verify consent shape omits age
+    await useFlowlyStore.getState().saveFirstLaunchConsent({
+      coreProcessingAccepted: true,
+      remindersAccepted: false,
+      syncAccepted: false,
+    });
+
+    const st = useFlowlyStore.getState();
+    expect(st.consent?.coreProcessingAccepted).toBe(true);
+    expect(st.consent?.policyVersion).toBe(CURRENT_POLICY_VERSION);
+    expect(Object.keys(st.consent ?? {}).sort()).toEqual([
+      'coreProcessingAccepted',
+      'policyVersion',
+      'remindersAccepted',
+      'syncAccepted',
+      'updatedAt',
+    ]);
+    await clearPersistedData({ kvStore: kv, secureStore: secure });
   });
 
   it('preserves v1 intact if encrypted v2 verification or key storage fails', async () => {
@@ -288,7 +363,6 @@ describe('Encrypted local storage, recovery & consent enforcement', () => {
       ...INITIAL_PERSISTED_DATA,
       hydrated: true,
       recoveryError: null,
-      ageGate: { isAdultDeclared: true, declaredAt: '2026-12-14T10:00:00.000Z' },
       consent: {
         policyVersion: CURRENT_POLICY_VERSION,
         coreProcessingAccepted: true,

@@ -30,7 +30,6 @@ const DAY_PILLS: (1 | 2 | 3 | 4 | 5)[] = [1, 2, 3, 4, 5];
 
 export default function SettingsScreen() {
   const reminderSettings = useFlowlyStore((s) => s.reminderSettings);
-  const ageGate = useFlowlyStore((s) => s.ageGate);
   const consent = useFlowlyStore((s) => s.consent);
   const cloudDataRetainedNotice = useFlowlyStore(
     (s) => s.cloudDataRetainedNotice
@@ -105,7 +104,6 @@ export default function SettingsScreen() {
     try {
       const result = await exportFlowlyDataAsJson({
         version: 2,
-        ageGate,
         consent,
         hasCompletedOnboarding,
         defaultCycleLength,

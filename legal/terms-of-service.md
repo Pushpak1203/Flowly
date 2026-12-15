@@ -1,13 +1,15 @@
 # Flowly Terms of Service
 
-**Version:** 2026-12-14-v2  
-**Effective Date:** December 14, 2026
+**Version:** 2026-12-15-v3  
+**Effective Date:** December 15, 2026
 
 These Terms govern your use of the Flowly mobile application provided by [COMPANY_LEGAL_NAME] ("[COMPANY_LEGAL_NAME]", "we", "us"). By using Flowly, you agree to these Terms.
 
-## 1. Eligibility (18+ Only)
+## 1. Scope and Account Use
 
-You must be at least 18 years old to use Flowly. By confirming that you are 18 or older on first launch, you represent that you meet this requirement.
+Flowly does not ask for or verify your age. Menstrual health data is sensitive, and local tracking works on your phone without creating an account.
+
+If you choose to opt into optional encrypted cloud sync, please review our Privacy Policy and keep your login credentials, encryption passphrase, and Recovery Key safe.
 
 ## 2. Personal Wellness Tool — Not Medical Advice
 

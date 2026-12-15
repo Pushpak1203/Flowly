@@ -32,5 +32,8 @@ You may exercise these rights directly inside **Reminders & Settings** or by con
 - **Erasure (Hard Deletion):** Use **Delete Account** to permanently erase your user record, devices, wrapped keys, and encrypted cloud blobs from the live database immediately (encrypted database backups expire automatically on the schedule in `/docs/DATA_RETENTION.md`).
 - **Grievance Redressal:** Contact `privacy@flowly.example` (DPDP Act target response timeline: within statutory limits; insert exact SLA after legal review).
 
-## 5. Children's Privacy & Age Gate
-[Lawyer review required: verify verifiable parental consent requirements under DPDP Act Section 9 for users under 18 in India, and GDPR Article 8 digital consent age in EU member states.]
+## 5. Age and Children
+- Flowly does not ask for or verify the user's age. Users of any age may use the app; menstrual health data is sensitive.
+- Data is stored on-device by default; cloud sync is optional and opt-in.
+- If a parent or guardian believes a child's data was synced and wants it deleted, they can request deletion via `privacy@flowly.example` (or `[CONTACT_EMAIL]`) and the in-app deletion option.
+- [Lawyer review required: assess child-data obligations under India DPDP Act 2023 Section 9, Play Families policy, and COPPA / GDPR-K where reachable.]
