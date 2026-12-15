@@ -58,6 +58,10 @@ export default function RootLayout() {
                   options={{ animation: 'slide_from_right' }}
                 />
                 <Stack.Screen
+                  name="rights-grievances"
+                  options={{ animation: 'slide_from_right' }}
+                />
+                <Stack.Screen
                   name="privacy-policy"
                   options={{ animation: 'slide_from_right' }}
                 />

@@ -131,4 +131,33 @@ describe('Phase 3 banned claims, age-removal & dark-pattern text guard', () => {
     expect(moodSrc).toContain('112');
     expect(moodSrc).not.toContain('1-800-91-4416');
   });
+
+  it('keeps legal/site static HTML pages tracker-free, footer-linked, and free of unsupported deletion promises', () => {
+    const root = path.resolve(__dirname, '../../..');
+    const siteDir = path.join(root, 'legal/site');
+    const htmlFiles = fs
+      .readdirSync(siteDir)
+      .filter((f) => f.endsWith('.html'))
+      .map((f) => path.join(siteDir, f));
+
+    expect(htmlFiles.map((f) => path.basename(f))).toContain('delete-account.html');
+    expect(htmlFiles.map((f) => path.basename(f))).toContain('index.html');
+
+    for (const file of htmlFiles) {
+      const html = fs.readFileSync(file, 'utf8');
+      expect(html).not.toMatch(/<script\b/i);
+      expect(html).not.toMatch(/https?:\/\//i);
+      expect(html).not.toMatch(/document\.cookie/i);
+      expect(html).toContain('delete-account.html');
+      expect(html).toContain('index.html#rights-grievance');
+    }
+
+    const delHtml = fs.readFileSync(path.join(siteDir, 'delete-account.html'), 'utf8');
+    expect(delHtml).toContain('[DELETION_SLA_DAYS]');
+    expect(delHtml).toContain('[CONTACT_EMAIL]');
+    expect(delHtml).toContain('[GRIEVANCE_OFFICER_NAME_AND_EMAIL]');
+    expect(delHtml).not.toMatch(/\binstant(?:ly)?\b/i);
+    expect(delHtml).not.toMatch(/\bguaranteed\b/i);
+    expect(delHtml).not.toMatch(/immediate(?:ly)?\s+(?:erased|removed|deleted)\s+from\s+(?:all\s+)?(?:backups|logs)/i);
+  });
 });

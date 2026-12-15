@@ -22,6 +22,7 @@ import {
   formatTime12h,
 } from '../components/RoseTimePickerModal';
 import { TopBar } from '../components/TopBar';
+import { LEGAL_PLACEHOLDERS, isHttpUrlResolved } from '../content/placeholders';
 import { exportFlowlyDataAsJson } from '../lib/storage';
 import { useFlowlyStore } from '../lib/store';
 import { describeSyncStatus, syncClient } from '../lib/syncBridge';
@@ -58,6 +59,9 @@ export default function SettingsScreen() {
 
   const [timePickerOpen, setTimePickerOpen] = useState(false);
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
+  const [localDeleteConfirmText, setLocalDeleteConfirmText] = useState('');
+  const [localDeleteError, setLocalDeleteError] = useState<string | null>(null);
+  const [localDeleteBusy, setLocalDeleteBusy] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [syncStatus, setSyncStatus] = useState<SyncStatusSnapshot>(() =>
     syncClient.getStatus()
@@ -148,22 +152,56 @@ export default function SettingsScreen() {
         showFertileWindow,
         completedSwaps,
       });
-      showToast(
-        result.shared ? 'Cycle data exported' : `Saved to ${result.uri}`
-      );
+      const msg = result.shared
+        ? 'Cycle data exported as JSON'
+        : 'Export ready (share sheet unavailable on this device; temporary file cleared)';
+      AccessibilityInfo.announceForAccessibility(msg);
+      showToast(msg);
     } catch {
-      showToast('Unable to export data on this device');
+      const msg = 'Unable to export data on this device';
+      AccessibilityInfo.announceForAccessibility(msg);
+      showToast(msg);
     } finally {
       setExporting(false);
     }
   };
 
-  const handleConfirmDelete = async () => {
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => {});
+  const closeLocalDeleteModal = () => {
     setConfirmDeleteOpen(false);
-    await resetAllData();
-    showToast('All data deleted from device');
-    router.replace('/consent');
+    setLocalDeleteConfirmText('');
+    setLocalDeleteError(null);
+  };
+
+  const handleConfirmDelete = async () => {
+    if (localDeleteBusy) return;
+    if (localDeleteConfirmText.trim().toUpperCase() !== 'DELETE') {
+      const msg =
+        'Confirmation: type DELETE in capital letters to confirm permanent local deletion.';
+      setLocalDeleteError(msg);
+      AccessibilityInfo.announceForAccessibility(msg);
+      return;
+    }
+    setLocalDeleteError(null);
+    setLocalDeleteBusy(true);
+    try {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => {});
+      await resetAllData();
+      setLocalDeleteConfirmText('');
+      setConfirmDeleteOpen(false);
+      AccessibilityInfo.announceForAccessibility('All data deleted from device');
+      showToast('All data deleted from device');
+      router.replace('/consent');
+    } catch (err) {
+      const msg =
+        err instanceof Error && err.message
+          ? `Unable to delete local data: ${err.message}`
+          : 'Unable to delete local data on this device. Nothing was confirmed erased.';
+      setLocalDeleteError(msg);
+      AccessibilityInfo.announceForAccessibility(msg);
+      showToast('Local deletion failed');
+    } finally {
+      setLocalDeleteBusy(false);
+    }
   };
 
   const anyReminderEnabled =
@@ -709,6 +747,38 @@ export default function SettingsScreen() {
                 Medical Disclaimer
               </Text>
             </FocusablePressable>
+            <FocusablePressable
+              accessibilityRole="button"
+              accessibilityLabel="Your data rights and grievances"
+              onPress={() => router.push('/rights-grievances')}
+              style={styles.dataBtnNeutral}
+            >
+              <MaterialIcons name="support-agent" size={19} color={palette.primary} importantForAccessibility="no-hide-descendants" />
+              <Text style={[styles.dataBtnNeutralText, { fontFamily: typography.fontFamily.semiBold }]}>
+                Your data rights &amp; grievances
+              </Text>
+            </FocusablePressable>
+            <FocusablePressable
+              accessibilityRole="button"
+              accessibilityLabel="Open public account deletion instructions"
+              onPress={() => {
+                if (isHttpUrlResolved(LEGAL_PLACEHOLDERS.PUBLIC_DELETE_ACCOUNT_URL)) {
+                  Linking.openURL(LEGAL_PLACEHOLDERS.PUBLIC_DELETE_ACCOUNT_URL).catch(
+                    () => showToast('Unable to open browser')
+                  );
+                } else {
+                  showToast(
+                    `Public deletion page placeholder (${LEGAL_PLACEHOLDERS.PUBLIC_DELETE_ACCOUNT_URL}) is set before release.`
+                  );
+                }
+              }}
+              style={styles.dataBtnNeutral}
+            >
+              <MaterialIcons name="open-in-new" size={19} color={palette.primary} importantForAccessibility="no-hide-descendants" />
+              <Text style={[styles.dataBtnNeutralText, { fontFamily: typography.fontFamily.semiBold }]}>
+                Public deletion page ({LEGAL_PLACEHOLDERS.PUBLIC_DELETE_ACCOUNT_URL})
+              </Text>
+            </FocusablePressable>
           </View>
         </View>
 
@@ -1042,16 +1112,20 @@ export default function SettingsScreen() {
         visible={confirmDeleteOpen}
         transparent
         animationType="fade"
-        onRequestClose={() => setConfirmDeleteOpen(false)}
+        onRequestClose={closeLocalDeleteModal}
       >
         <View style={styles.modalBackdrop} accessibilityViewIsModal>
           <Pressable
             style={StyleSheet.absoluteFill}
             accessibilityRole="button"
             accessibilityLabel="Cancel delete dialog"
-            onPress={() => setConfirmDeleteOpen(false)}
+            onPress={closeLocalDeleteModal}
           />
-          <ScrollView contentContainerStyle={styles.modalScrollWrap} showsVerticalScrollIndicator={false}>
+          <ScrollView
+            contentContainerStyle={styles.modalScrollWrap}
+            keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator={false}
+          >
             <View style={styles.modalCard}>
               <Text
                 ref={deleteModalTitleRef}
@@ -1061,13 +1135,52 @@ export default function SettingsScreen() {
                 Delete all Flowly data?
               </Text>
               <Text style={[styles.modalBody, { fontFamily: typography.fontFamily.regular }]}>
-                This permanently removes your cycle history, daily logs, and reminder preferences from this device. You may want to export a JSON backup first.
+                This cannot be undone. It permanently removes your cycle history, daily logs, notes, reminder schedules, cached export files, local encryption key, and consent record from this device (and clears local sync tokens). If you used Optional Cloud Sync, delete your cloud account separately in Privacy &amp; Consent. You may want to export a JSON backup first.
               </Text>
+              <View style={styles.fieldGroup}>
+                <Text style={[styles.inputLabel, { fontFamily: typography.fontFamily.semiBold }]}>
+                  Confirmation (type DELETE)
+                </Text>
+                <TextInput
+                  value={localDeleteConfirmText}
+                  onChangeText={(t) => {
+                    setLocalDeleteConfirmText(t);
+                    if (localDeleteError) setLocalDeleteError(null);
+                  }}
+                  onFocus={() => setFocusedSyncField('localDeleteConfirm')}
+                  onBlur={() => setFocusedSyncField(null)}
+                  placeholder="Type DELETE"
+                  placeholderTextColor={palette.mutedText}
+                  selectionColor={palette.rose}
+                  cursorColor={palette.primary}
+                  autoComplete="off"
+                  importantForAutofill="no"
+                  textContentType="none"
+                  autoCorrect={false}
+                  autoCapitalize="none"
+                  spellCheck={false}
+                  accessibilityLabel="Confirmation, type DELETE in capital letters"
+                  style={[
+                    styles.syncInput,
+                    focusedSyncField === 'localDeleteConfirm' && styles.inputFocused,
+                    { fontFamily: typography.fontFamily.regular },
+                  ]}
+                />
+              </View>
+              {localDeleteError && (
+                <Text
+                  accessibilityLiveRegion="polite"
+                  accessibilityRole="alert"
+                  style={[styles.errorText, { fontFamily: typography.fontFamily.semiBold }]}
+                >
+                  {localDeleteError}
+                </Text>
+              )}
               <View style={styles.modalActions}>
                 <FocusablePressable
                   accessibilityRole="button"
                   accessibilityLabel="Cancel delete"
-                  onPress={() => setConfirmDeleteOpen(false)}
+                  onPress={closeLocalDeleteModal}
                   style={styles.modalCancelBtn}
                 >
                   <Text style={[styles.modalCancelText, { fontFamily: typography.fontFamily.bold }]}>
@@ -1077,11 +1190,13 @@ export default function SettingsScreen() {
                 <FocusablePressable
                   accessibilityRole="button"
                   accessibilityLabel="Confirm delete all data"
+                  accessibilityState={{ disabled: localDeleteBusy }}
+                  disabled={localDeleteBusy}
                   onPress={handleConfirmDelete}
                   style={styles.modalDeleteBtn}
                 >
                   <Text style={[styles.modalDeleteText, { fontFamily: typography.fontFamily.bold }]}>
-                    Delete all
+                    {localDeleteBusy ? 'Deleting...' : 'Delete all'}
                   </Text>
                 </FocusablePressable>
               </View>

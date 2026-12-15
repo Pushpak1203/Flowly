@@ -96,6 +96,7 @@ footer {
         <a href="privacy-policy.html">Privacy Policy</a>
         <a href="terms-of-service.html">Terms of Service</a>
         <a href="medical-disclaimer.html">Medical Disclaimer</a>
+        <a href="delete-account.html">Delete Account</a>
       </nav>
     </header>
     <main>
@@ -105,17 +106,30 @@ footer {
           <li><a href="privacy-policy.html">Privacy Policy</a> &mdash; what data Flowly stores locally or in optional cloud sync, consent withdrawal, encryption details, and your rights.</li>
           <li><a href="terms-of-service.html">Terms of Service</a> &mdash; scope, acceptable use, optional sync terms, and liability disclaimers.</li>
           <li><a href="medical-disclaimer.html">Medical Disclaimer</a> &mdash; statistical cycle estimates only; not a medical device or contraception tool.</li>
+          <li><a href="delete-account.html">Account &amp; Data Deletion</a> &mdash; how local-only and optional cloud sync users can erase their data.</li>
         </ul>
       </section>
-      <section>
-        <h2>Contact &amp; Account Deletion</h2>
-        <p>Operator: [COMPANY_LEGAL_NAME], [REGISTERED_ADDRESS]</p>
-        <p>General inquiries: [CONTACT_EMAIL]</p>
+      <section id="rights-grievance">
+        <h2>Your Data Rights &amp; Grievance Contact</h2>
+        <ul>
+          <li><strong>Export (on-device):</strong> Use <strong>Settings &gt; Export JSON backup</strong> in the app for a portable JSON export of your decrypted local data. (Authenticated optional cloud sync accounts can also retrieve raw encrypted server bundles from <code>GET /v1/account/export</code>.)</li>
+          <li><strong>Correct stored entries:</strong> Edit cycle dates, logs, notes, and setup defaults directly inside the Flowly app.</li>
+          <li><strong>Withdraw consent &amp; turn sync off:</strong> Manage or revoke permissions anytime in <strong>Settings &gt; Privacy &amp; Consent</strong>.</li>
+          <li><strong>Delete data:</strong> Erase on-device data in <strong>Settings &gt; Delete all data</strong>, delete optional cloud sync data in-app via <code>DELETE /v1/account</code>, or follow our <a href="delete-account.html">public account deletion guide</a> (completed within <strong>[DELETION_SLA_DAYS]</strong>).</li>
+        </ul>
+        <p style="margin-top: 10px;">Operator: [COMPANY_LEGAL_NAME], [REGISTERED_ADDRESS]</p>
+        <p>Privacy &amp; deletion inquiries: [CONTACT_EMAIL]</p>
         <p>Grievance Officer: [GRIEVANCE_OFFICER_NAME_AND_EMAIL]</p>
+        <p>Response timeframe: [RESPONSE_TIMEFRAME]</p>
       </section>
     </main>
     <footer>
       <p>Static page. Zero scripts, zero cookies, zero external fonts or trackers.</p>
+      <p>
+        <a href="delete-account.html">Delete Account</a> &middot;
+        <a href="index.html#rights-grievance">Data Rights &amp; Grievance Contact</a> &middot;
+        Grievance Officer: [GRIEVANCE_OFFICER_NAME_AND_EMAIL]
+      </p>
     </footer>
   </div>
 </body>

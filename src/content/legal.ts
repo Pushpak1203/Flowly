@@ -1,3 +1,5 @@
+import { LEGAL_PLACEHOLDERS } from './placeholders';
+
 export interface LegalSection {
   id: string;
   heading: string;
@@ -26,7 +28,7 @@ export const PRIVACY_POLICY_DOC: LegalDocument = {
   version: POLICY_VERSION,
   effectiveDate: POLICY_EFFECTIVE_DATE,
   intro:
-    'This Privacy Policy explains what data Flowly collects, why Flowly uses it, where it lives, and how you control or delete it. Flowly is operated by [COMPANY_LEGAL_NAME] ("[COMPANY_LEGAL_NAME]", "we", "us"), located at [REGISTERED_ADDRESS].',
+    `This Privacy Policy explains what data Flowly collects, why Flowly uses it, where it lives, and how you control or delete it. Flowly is operated by ${LEGAL_PLACEHOLDERS.COMPANY_LEGAL_NAME} ("${LEGAL_PLACEHOLDERS.COMPANY_LEGAL_NAME}", "we", "us"), located at ${LEGAL_PLACEHOLDERS.REGISTERED_ADDRESS}.`,
   sections: [
     {
       id: 'age-and-children',
@@ -35,7 +37,7 @@ export const PRIVACY_POLICY_DOC: LegalDocument = {
         "Flowly does not ask for or verify the user's age.",
         'Users of any age may use the app; menstrual health data is sensitive.',
         'Data is stored on-device by default; cloud sync is optional and opt-in.',
-        "If a parent or guardian believes a child's data was synced and wants it deleted, they can request deletion via [CONTACT_EMAIL] and the in-app deletion option.",
+        `If a parent or guardian believes a child's data was synced and wants it deleted, they can request deletion via ${LEGAL_PLACEHOLDERS.CONTACT_EMAIL} and the in-app deletion option.`,
       ],
     },
     {
@@ -90,7 +92,7 @@ export const PRIVACY_POLICY_DOC: LegalDocument = {
       heading: '6. Service Providers, Device Permissions, and Third Parties',
       paragraphs: [
         'When cloud sync is off, Flowly makes zero automatic network calls.',
-        'When you opt into cloud sync, encrypted backups and account records are processed on infrastructure operated by [HOSTING_PROVIDER_AND_REGION].',
+        `When you opt into cloud sync, encrypted backups and account records are processed on infrastructure operated by ${LEGAL_PLACEHOLDERS.HOSTING_PROVIDER_AND_REGION}.`,
         'Android permissions used by Flowly (unused storage and microphone recording permissions are blocked/disabled):',
       ],
       bullets: [
@@ -107,7 +109,7 @@ export const PRIVACY_POLICY_DOC: LegalDocument = {
       heading: '7. Retention Periods',
       paragraphs: [
         'Local data stays on your device until you erase it inside the app or uninstall the app.',
-        'If you opt into cloud sync, your encrypted records and account metadata remain until you delete your account or after [RETENTION_PERIODS]. Non-sensitive security audit logs and deleted-backup aging follow [RETENTION_PERIODS], with full removal completed within [DELETION_SLA_DAYS].',
+        `If you opt into cloud sync, your encrypted records and account metadata remain until you delete your account or after ${LEGAL_PLACEHOLDERS.RETENTION_PERIODS}. Non-sensitive security audit logs and deleted-backup aging follow ${LEGAL_PLACEHOLDERS.RETENTION_PERIODS}, with full removal completed within ${LEGAL_PLACEHOLDERS.DELETION_SLA_DAYS}.`,
       ],
     },
     {
@@ -127,7 +129,7 @@ export const PRIVACY_POLICY_DOC: LegalDocument = {
       id: 'breach-and-changes',
       heading: '9. Data Breaches and Policy Changes',
       paragraphs: [
-        'If a personal data breach affects cloud account records, [COMPANY_LEGAL_NAME] will investigate promptly and notify affected users and required regulators in line with applicable law.',
+        `If a personal data breach affects cloud account records, ${LEGAL_PLACEHOLDERS.COMPANY_LEGAL_NAME} will investigate promptly and notify affected users and required regulators in line with applicable law.`,
         'Whenever we materially update this Privacy Policy, we increment our policy version (`' +
           POLICY_VERSION +
           '`) and ask you to review what changed and re-consent before continuing.',
@@ -137,9 +139,9 @@ export const PRIVACY_POLICY_DOC: LegalDocument = {
       id: 'contact',
       heading: '10. Contact and Grievance Officer',
       paragraphs: [
-        'General privacy inquiries: [CONTACT_EMAIL]',
-        'Grievance Officer (India DPDP Act): [GRIEVANCE_OFFICER_NAME_AND_EMAIL]',
-        'Mailing address: [COMPANY_LEGAL_NAME], [REGISTERED_ADDRESS]',
+        `General privacy inquiries: ${LEGAL_PLACEHOLDERS.CONTACT_EMAIL}`,
+        `Grievance Officer (India DPDP Act): ${LEGAL_PLACEHOLDERS.GRIEVANCE_OFFICER_NAME_AND_EMAIL}`,
+        `Mailing address: ${LEGAL_PLACEHOLDERS.COMPANY_LEGAL_NAME}, ${LEGAL_PLACEHOLDERS.REGISTERED_ADDRESS}`,
       ],
     },
   ],
@@ -150,7 +152,7 @@ export const TERMS_OF_SERVICE_DOC: LegalDocument = {
   version: POLICY_VERSION,
   effectiveDate: POLICY_EFFECTIVE_DATE,
   intro:
-    'These Terms govern your use of the Flowly mobile application provided by [COMPANY_LEGAL_NAME] ("[COMPANY_LEGAL_NAME]", "we", "us"). By using Flowly, you agree to these Terms.',
+    `These Terms govern your use of the Flowly mobile application provided by ${LEGAL_PLACEHOLDERS.COMPANY_LEGAL_NAME} ("${LEGAL_PLACEHOLDERS.COMPANY_LEGAL_NAME}", "we", "us"). By using Flowly, you agree to these Terms.`,
   sections: [
     {
       id: 'scope',
@@ -181,7 +183,7 @@ export const TERMS_OF_SERVICE_DOC: LegalDocument = {
       heading: '4. Optional Encrypted Sync Accounts',
       paragraphs: [
         'You do not need an account to use Flowly locally on your device. If you choose to create an optional sync account, you are responsible for keeping your login password, separate E2EE passphrase, and one-time Recovery Key safe.',
-        'Because your health data is encrypted before leaving your device and we never hold your passphrase, recovery key, or Data Encryption Key, [COMPANY_LEGAL_NAME] cannot reset your E2EE passphrase or decrypt your backed-up cycle data if you lose both your passphrase and Recovery Key.',
+        `Because your health data is encrypted before leaving your device and we never hold your passphrase, recovery key, or Data Encryption Key, ${LEGAL_PLACEHOLDERS.COMPANY_LEGAL_NAME} cannot reset your E2EE passphrase or decrypt your backed-up cycle data if you lose both your passphrase and Recovery Key.`,
       ],
     },
     {
@@ -189,7 +191,7 @@ export const TERMS_OF_SERVICE_DOC: LegalDocument = {
       heading: '5. No Warranties & Limitation of Liability',
       paragraphs: [
         'Flowly is provided "AS IS" and "AS AVAILABLE" without warranties of any kind, whether express or implied, including fitness for a particular purpose, uninterrupted operation, or prediction accuracy.',
-        'To the fullest extent permitted by applicable law, [COMPANY_LEGAL_NAME] is not liable for indirect, incidental, or consequential damages, or for health or fertility decisions made based on Flowly estimates or content.',
+        `To the fullest extent permitted by applicable law, ${LEGAL_PLACEHOLDERS.COMPANY_LEGAL_NAME} is not liable for indirect, incidental, or consequential damages, or for health or fertility decisions made based on Flowly estimates or content.`,
       ],
     },
     {
@@ -204,8 +206,8 @@ export const TERMS_OF_SERVICE_DOC: LegalDocument = {
       id: 'governing-law',
       heading: '7. Governing Law and Disputes',
       paragraphs: [
-        'These Terms are governed by [GOVERNING_LAW_AND_COURTS]. [NEEDS LEGAL REVIEW before release].',
-        'Questions about these Terms: [CONTACT_EMAIL]',
+        `These Terms are governed by ${LEGAL_PLACEHOLDERS.GOVERNING_LAW_AND_COURTS}. [NEEDS LEGAL REVIEW before release].`,
+        `Questions about these Terms: ${LEGAL_PLACEHOLDERS.CONTACT_EMAIL}`,
       ],
     },
   ],

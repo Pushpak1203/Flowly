@@ -17,6 +17,7 @@ import ConsentScreen from '../../app/consent';
 import OnboardingScreen from '../../app/onboarding';
 import RecoveryScreen from '../../app/recovery';
 import PrivacySettingsScreen from '../../app/privacy';
+import RightsAndGrievancesScreen from '../../app/rights-grievances';
 import SettingsScreen from '../../app/settings';
 import { useFlowlyStore } from '../store';
 import { CURRENT_POLICY_VERSION } from '../storage';
@@ -462,6 +463,15 @@ describe('Accessibility semantics audit across Flowly components and screens', (
     const settingsJson = settings.toJSON() as JsonNode;
     assertTreeAccessible(settingsJson, 'SettingsScreen');
     assertHeadersPresent(settingsJson, ['Reminders & Settings', 'Your data controls']);
+
+    const rights = await render(<RightsAndGrievancesScreen />);
+    const rightsJson = rights.toJSON() as JsonNode;
+    assertTreeAccessible(rightsJson, 'RightsAndGrievancesScreen');
+    assertHeadersPresent(rightsJson, [
+      'Your data rights & grievances',
+      'How you control your data in Flowly',
+      '5. Raise a privacy request or grievance',
+    ]);
   });
 
   it('isolates background accessibility trees while every modal overlay is open and restores on close', async () => {

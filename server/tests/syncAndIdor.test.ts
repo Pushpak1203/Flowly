@@ -234,11 +234,27 @@ describe('E2EE Sync, Conflict Resolution, IDOR Protection & Account Deletion', (
       .send({ password: pw, confirmation: 'DELETE MY FLOWLY DATA' });
     expect(goodDel.status).toBe(200);
 
-    // Hard deleted user cannot access anything and tokens are revoked
+    // Hard deleted user cannot access anything, all dependent rows are gone, and login/refresh fail
     expect(await store.findUserById(user.userId)).toBeNull();
+    expect(await store.findUserByEmail('sync@example.com')).toBeNull();
+    expect(await store.listDevicesForUser(user.userId)).toEqual([]);
+    expect(await store.getWrappedKeys(user.userId)).toEqual([]);
+    expect((await store.pullEncryptedRecords(user.userId, -1, 100)).records).toEqual([]);
+    expect(await store.listAuditEvents(user.userId)).toEqual([]);
+
     const afterDel = await request(app.server)
       .get('/v1/account/export')
       .set('Authorization', `Bearer ${user.accessToken}`);
     expect(afterDel.status).toBe(401);
+
+    const loginAfterDel = await request(app.server)
+      .post('/v1/auth/login')
+      .send({ email: 'sync@example.com', password: pw, deviceLabel: 'PostDelete' });
+    expect(loginAfterDel.status).toBe(401);
+
+    const refreshAfterDel = await request(app.server)
+      .post('/v1/auth/refresh')
+      .send({ refreshToken: user.refreshToken });
+    expect(refreshAfterDel.status).toBe(401);
   });
 });

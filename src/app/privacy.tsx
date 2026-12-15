@@ -1,5 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
+  AccessibilityInfo,
+  Linking,
   Modal,
   Pressable,
   ScrollView,
@@ -14,6 +16,7 @@ import { router } from 'expo-router';
 import { FocusablePressable } from '../components/FocusablePressable';
 import { RoseSwitch } from '../components/RoseSwitch';
 import { TopBar } from '../components/TopBar';
+import { LEGAL_PLACEHOLDERS, isHttpUrlResolved } from '../content/placeholders';
 import { CURRENT_POLICY_VERSION } from '../lib/storage';
 import { useFlowlyStore } from '../lib/store';
 import { syncClient } from '../lib/syncBridge';
@@ -41,6 +44,9 @@ export default function PrivacySettingsScreen() {
   );
   const [withdrawCoreOpen, setWithdrawCoreOpen] = useState(false);
   const [confirmLocalDeleteOpen, setConfirmLocalDeleteOpen] = useState(false);
+  const [localDeleteConfirmText, setLocalDeleteConfirmText] = useState('');
+  const [localDeleteError, setLocalDeleteError] = useState<string | null>(null);
+  const [localBusy, setLocalBusy] = useState(false);
 
   const [withdrawSyncOpen, setWithdrawSyncOpen] = useState(false);
   const [deleteCloudFormOpen, setDeleteCloudFormOpen] = useState(false);
@@ -73,12 +79,52 @@ export default function PrivacySettingsScreen() {
 
   const hasActiveSyncSession = syncStatus.state !== 'disabled';
 
-  const handleDeleteLocalDataNow = async () => {
+  const closeLocalDeleteModal = () => {
     setConfirmLocalDeleteOpen(false);
-    setWithdrawCoreOpen(false);
-    await resetAllData();
-    showToast('All local data deleted from this device');
-    router.replace('/consent');
+    setLocalDeleteConfirmText('');
+    setLocalDeleteError(null);
+  };
+
+  const closeCloudDeleteModal = () => {
+    setDeleteCloudFormOpen(false);
+    setDeletePassword('');
+    setShowDeletePassword(false);
+    setDeleteConfirmText('');
+    setCloudFormError(null);
+  };
+
+  const handleDeleteLocalDataNow = async () => {
+    if (localBusy) return;
+    if (localDeleteConfirmText.trim().toUpperCase() !== 'DELETE') {
+      const msg =
+        'Confirmation: type DELETE in capital letters to confirm permanent local deletion.';
+      setLocalDeleteError(msg);
+      AccessibilityInfo.announceForAccessibility(msg);
+      return;
+    }
+    setLocalDeleteError(null);
+    setLocalBusy(true);
+    try {
+      await resetAllData();
+      setLocalDeleteConfirmText('');
+      setConfirmLocalDeleteOpen(false);
+      setWithdrawCoreOpen(false);
+      AccessibilityInfo.announceForAccessibility(
+        'All local data deleted from this device'
+      );
+      showToast('All local data deleted from this device');
+      router.replace('/consent');
+    } catch (err) {
+      const msg =
+        err instanceof Error && err.message
+          ? `Unable to delete local data: ${err.message}`
+          : 'Unable to delete local data on this device. Nothing was confirmed erased.';
+      setLocalDeleteError(msg);
+      AccessibilityInfo.announceForAccessibility(msg);
+      showToast('Local deletion failed');
+    } finally {
+      setLocalBusy(false);
+    }
   };
 
   const handleToggleSync = async (next: boolean) => {
@@ -122,14 +168,26 @@ export default function PrivacySettingsScreen() {
       await withdrawSyncAndDeleteCloud(deleteEmail.trim(), deletePassword);
       setDeleteEmail('');
       setDeletePassword('');
+      setShowDeletePassword(false);
       setDeleteConfirmText('');
       setDeleteCloudFormOpen(false);
       setWithdrawSyncOpen(false);
+      AccessibilityInfo.announceForAccessibility(
+        'Cloud account and synced encrypted data deleted'
+      );
       showToast('Cloud account and synced encrypted data deleted');
     } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Unable to delete cloud data';
+      const rawMsg =
+        err instanceof Error ? err.message : 'Unable to delete cloud data';
+      const isNetworkFailure =
+        err instanceof TypeError ||
+        /network|fetch|offline|timeout|failed to fetch/i.test(rawMsg);
+      const msg = isNetworkFailure
+        ? 'Offline or network error: could not reach the sync server. Your cloud account was NOT deleted.'
+        : rawMsg;
       setCloudFormError(msg);
-      showToast(msg);
+      AccessibilityInfo.announceForAccessibility(msg);
+      showToast('Cloud deletion did not complete');
     } finally {
       setCloudBusy(false);
     }
@@ -446,6 +504,48 @@ export default function PrivacySettingsScreen() {
               </Text>
               <MaterialIcons name="chevron-right" size={20} color={palette.primary} importantForAccessibility="no-hide-descendants" />
             </FocusablePressable>
+            <FocusablePressable
+              accessibilityRole="button"
+              accessibilityLabel="Your data rights and grievances"
+              onPress={() => router.push('/rights-grievances')}
+              style={styles.legalLinkBtn}
+            >
+              <Text
+                style={[
+                  styles.legalLinkText,
+                  { fontFamily: typography.fontFamily.bold },
+                ]}
+              >
+                Your data rights &amp; grievances
+              </Text>
+              <MaterialIcons name="chevron-right" size={20} color={palette.primary} importantForAccessibility="no-hide-descendants" />
+            </FocusablePressable>
+            <FocusablePressable
+              accessibilityRole="button"
+              accessibilityLabel="Open public account deletion instructions page"
+              onPress={() => {
+                if (isHttpUrlResolved(LEGAL_PLACEHOLDERS.PUBLIC_DELETE_ACCOUNT_URL)) {
+                  Linking.openURL(LEGAL_PLACEHOLDERS.PUBLIC_DELETE_ACCOUNT_URL).catch(
+                    () => showToast('Unable to open browser')
+                  );
+                } else {
+                  showToast(
+                    `Public deletion page placeholder (${LEGAL_PLACEHOLDERS.PUBLIC_DELETE_ACCOUNT_URL}) is set before release.`
+                  );
+                }
+              }}
+              style={styles.legalLinkBtn}
+            >
+              <Text
+                style={[
+                  styles.legalLinkText,
+                  { fontFamily: typography.fontFamily.bold },
+                ]}
+              >
+                Public deletion page ({LEGAL_PLACEHOLDERS.PUBLIC_DELETE_ACCOUNT_URL})
+              </Text>
+              <MaterialIcons name="open-in-new" size={20} color={palette.primary} importantForAccessibility="no-hide-descendants" />
+            </FocusablePressable>
           </View>
         </View>
         </ScrollView>
@@ -554,16 +654,20 @@ export default function PrivacySettingsScreen() {
         visible={confirmLocalDeleteOpen}
         transparent
         animationType="fade"
-        onRequestClose={() => setConfirmLocalDeleteOpen(false)}
+        onRequestClose={closeLocalDeleteModal}
       >
         <View style={styles.modalBackdrop} accessibilityViewIsModal>
           <Pressable
             style={StyleSheet.absoluteFill}
             accessibilityRole="button"
             accessibilityLabel="Cancel local deletion dialog"
-            onPress={() => setConfirmLocalDeleteOpen(false)}
+            onPress={closeLocalDeleteModal}
           />
-          <ScrollView contentContainerStyle={styles.modalScrollWrap} showsVerticalScrollIndicator={false}>
+          <ScrollView
+            contentContainerStyle={styles.modalScrollWrap}
+            keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator={false}
+          >
             <View style={styles.modalCard}>
               <Text
                 ref={confirmLocalTitleRef}
@@ -581,13 +685,52 @@ export default function PrivacySettingsScreen() {
                   { fontFamily: typography.fontFamily.regular },
                 ]}
               >
-                This permanently erases your cycle history, logs, reminder preferences, local encryption key, and consent record from this device.
+                This cannot be undone. It permanently erases your cycle history, daily logs, notes, scheduled reminder notifications, cached export files, local encryption key, and consent record from this device (and signs out local sync tokens). Any encrypted backup previously uploaded to the sync server remains unless deleted separately.
               </Text>
+              <View style={styles.fieldGroup}>
+                <Text style={[styles.inputLabel, { fontFamily: typography.fontFamily.semiBold }]}>
+                  Confirmation (type DELETE)
+                </Text>
+                <TextInput
+                  value={localDeleteConfirmText}
+                  onChangeText={(t) => {
+                    setLocalDeleteConfirmText(t);
+                    if (localDeleteError) setLocalDeleteError(null);
+                  }}
+                  onFocus={() => setFocusedField('localDeleteConfirm')}
+                  onBlur={() => setFocusedField(null)}
+                  placeholder="Type DELETE"
+                  placeholderTextColor={palette.mutedText}
+                  selectionColor={palette.rose}
+                  cursorColor={palette.primary}
+                  autoComplete="off"
+                  importantForAutofill="no"
+                  textContentType="none"
+                  autoCorrect={false}
+                  autoCapitalize="none"
+                  spellCheck={false}
+                  accessibilityLabel="Confirmation, type DELETE in capital letters"
+                  style={[
+                    styles.input,
+                    focusedField === 'localDeleteConfirm' && styles.inputFocused,
+                    { fontFamily: typography.fontFamily.regular },
+                  ]}
+                />
+              </View>
+              {localDeleteError && (
+                <Text
+                  accessibilityLiveRegion="polite"
+                  accessibilityRole="alert"
+                  style={[styles.errorText, { fontFamily: typography.fontFamily.semiBold }]}
+                >
+                  {localDeleteError}
+                </Text>
+              )}
               <View style={styles.modalActions}>
                 <FocusablePressable
                   accessibilityRole="button"
                   accessibilityLabel="Cancel deleting local data"
-                  onPress={() => setConfirmLocalDeleteOpen(false)}
+                  onPress={closeLocalDeleteModal}
                   style={styles.cancelBtn}
                 >
                   <Text
@@ -602,6 +745,8 @@ export default function PrivacySettingsScreen() {
                 <FocusablePressable
                   accessibilityRole="button"
                   accessibilityLabel="Confirm delete all local data"
+                  accessibilityState={{ disabled: localBusy }}
+                  disabled={localBusy}
                   onPress={handleDeleteLocalDataNow}
                   style={styles.hardDeleteBtn}
                 >
@@ -611,7 +756,7 @@ export default function PrivacySettingsScreen() {
                       { fontFamily: typography.fontFamily.bold },
                     ]}
                   >
-                    Delete everything
+                    {localBusy ? 'Deleting...' : 'Delete everything'}
                   </Text>
                 </FocusablePressable>
               </View>
@@ -714,14 +859,14 @@ export default function PrivacySettingsScreen() {
         visible={deleteCloudFormOpen}
         transparent
         animationType="fade"
-        onRequestClose={() => setDeleteCloudFormOpen(false)}
+        onRequestClose={closeCloudDeleteModal}
       >
         <View style={styles.modalBackdrop} accessibilityViewIsModal>
           <Pressable
             style={StyleSheet.absoluteFill}
             accessibilityRole="button"
             accessibilityLabel="Cancel deleting cloud account"
-            onPress={() => setDeleteCloudFormOpen(false)}
+            onPress={closeCloudDeleteModal}
           />
           <ScrollView
             contentContainerStyle={styles.modalScrollWrap}
@@ -872,7 +1017,7 @@ export default function PrivacySettingsScreen() {
                 <FocusablePressable
                   accessibilityRole="button"
                   accessibilityLabel="Cancel cloud deletion"
-                  onPress={() => setDeleteCloudFormOpen(false)}
+                  onPress={closeCloudDeleteModal}
                   style={styles.cancelBtn}
                 >
                   <Text

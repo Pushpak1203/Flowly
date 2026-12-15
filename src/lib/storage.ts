@@ -1,5 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { File, Paths } from 'expo-file-system';
+import { Directory, File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 import {
   EncryptedRecordPayload,
@@ -95,6 +95,7 @@ export interface StorageDeps {
     getItem(key: string): Promise<string | null>;
     setItem(key: string, value: string): Promise<void>;
     removeItem(key: string): Promise<void>;
+    getAllKeys?: () => Promise<readonly string[]>;
   };
   secureStore?: SecureKeyValueStore;
 }
@@ -304,37 +305,193 @@ export async function savePersistedData(
   }
 }
 
+export const EXPORT_SCHEMA_VERSION = 2;
+
+export interface FlowlyJsonExportPayload {
+  schemaVersion: number;
+  exportedAt: string;
+  app: 'Flowly';
+  privacyNote: string;
+  schemaDescription: Record<string, string>;
+  data: PersistedFlowlyData;
+}
+
+/**
+ * Removes any temporary flowly-export-* files from private cache and legacy
+ * documents directories so plaintext health exports never linger on disk.
+ */
+export async function cleanupCachedExportFiles(): Promise<number> {
+  let deleted = 0;
+  if (typeof Directory !== 'function') {
+    return deleted;
+  }
+  const dirs = [Paths?.cache, Paths?.document].filter(Boolean);
+  for (const dirTarget of dirs) {
+    try {
+      const dir = new Directory(dirTarget as any);
+      const entries = dir.list();
+      for (const entry of entries) {
+        const name = (entry as { name?: string }).name ?? '';
+        if (/^flowly-export-.*\.(json|csv)$/i.test(name)) {
+          try {
+            entry.delete();
+            deleted += 1;
+          } catch {
+            // Ignore individual entry deletion errors
+          }
+        }
+      }
+    } catch {
+      // Ignore missing directory or unsupported filesystem calls
+    }
+  }
+  return deleted;
+}
+
 export async function clearPersistedData(deps?: StorageDeps): Promise<void> {
   const { kv, secure } = getDeps(deps);
+  const keysToRemove = new Set<string>([STORAGE_KEY_V2, STORAGE_KEY_V1]);
+  if (typeof kv.getAllKeys === 'function') {
+    try {
+      const allKeys = await kv.getAllKeys();
+      for (const k of allKeys) {
+        if (k.startsWith('@flowly/') || k.startsWith('flowly')) {
+          keysToRemove.add(k);
+        }
+      }
+    } catch {
+      // Fallback to deleting known keys
+    }
+  }
   await Promise.all([
-    kv.removeItem(STORAGE_KEY_V2),
-    kv.removeItem(STORAGE_KEY_V1),
+    ...Array.from(keysToRemove).map((k) => kv.removeItem(k)),
     secure.deleteItem(LOCAL_KEY_ALIAS),
+    cleanupCachedExportFiles(),
   ]);
+}
+
+/**
+ * Explicitly projects only safe persisted user-data fields into a portable,
+ * self-documented JSON export object. Never copies secrets, passphrases,
+ * recovery keys, or session tokens even if present on an input reference.
+ */
+export function buildFlowlyExportPayload(
+  data: PersistedFlowlyData
+): FlowlyJsonExportPayload {
+  const safeData = normalizePersistedData({
+    version: data.version,
+    consent: data.consent
+      ? {
+          policyVersion: data.consent.policyVersion,
+          coreProcessingAccepted: data.consent.coreProcessingAccepted,
+          remindersAccepted: data.consent.remindersAccepted,
+          syncAccepted: data.consent.syncAccepted,
+          updatedAt: data.consent.updatedAt,
+        }
+      : null,
+    hasCompletedOnboarding: data.hasCompletedOnboarding,
+    defaultCycleLength: data.defaultCycleLength,
+    defaultPeriodLength: data.defaultPeriodLength,
+    periods: data.periods.map((p) => ({
+      id: p.id,
+      startDate: p.startDate,
+      ...(p.endDate ? { endDate: p.endDate } : {}),
+    })),
+    dailyLogs: Object.fromEntries(
+      Object.entries(data.dailyLogs).map(([dateKey, log]) => [
+        dateKey,
+        {
+          date: log.date,
+          ...(log.flow !== undefined ? { flow: log.flow } : {}),
+          symptoms: Array.isArray(log.symptoms) ? [...log.symptoms] : [],
+          ...(log.mood !== undefined ? { mood: log.mood } : {}),
+          ...(log.painLevel !== undefined ? { painLevel: log.painLevel } : {}),
+          ...(log.notes !== undefined ? { notes: log.notes } : {}),
+        },
+      ])
+    ),
+    reminderSettings: { ...data.reminderSettings },
+    showFertileWindow: data.showFertileWindow,
+    completedSwaps: [...data.completedSwaps],
+  });
+
+  return {
+    schemaVersion: EXPORT_SCHEMA_VERSION,
+    exportedAt: new Date().toISOString(),
+    app: 'Flowly',
+    privacyNote:
+      'Exported directly from your device. Contains your decrypted on-device data only; never includes sync passphrases, recovery keys, passwords, or auth tokens.',
+    schemaDescription: {
+      schemaVersion: 'Export wrapper format version (2).',
+      exportedAt: 'ISO-8601 UTC timestamp when this export was created.',
+      'data.version': 'Internal persisted store schema version (2).',
+      'data.consent':
+        'Consent policyVersion, boolean flags (coreProcessingAccepted, remindersAccepted, syncAccepted), and ISO updatedAt timestamp.',
+      'data.hasCompletedOnboarding':
+        'Boolean indicating whether initial cycle setup completed.',
+      'data.defaultCycleLength': 'Default cycle length in days.',
+      'data.defaultPeriodLength': 'Default period length in days.',
+      'data.periods':
+        'Array of period entries { id, startDate (YYYY-MM-DD), endDate? (YYYY-MM-DD) }.',
+      'data.dailyLogs':
+        'Map keyed by YYYY-MM-DD with { date, flow?, symptoms[], mood?, painLevel? (1-10), notes? }.',
+      'data.reminderSettings':
+        'Local notification preferences (all off by default).',
+      'data.showFertileWindow':
+        'Display preference for optional estimated mid-cycle window (off by default).',
+      'data.completedSwaps':
+        'Array of nutrition craving-swap item IDs checked on this device.',
+    },
+    data: safeData,
+  };
 }
 
 export async function exportFlowlyDataAsJson(
   data: PersistedFlowlyData
-): Promise<{ uri: string; shared: boolean }> {
-  const payload = {
-    exportedAt: new Date().toISOString(),
-    app: 'Flowly',
-    privacyNote: 'Exported directly from your device.',
-    data,
-  };
+): Promise<{
+  uri: string;
+  shared: boolean;
+  deletedTempFile: boolean;
+  byteLength: number;
+}> {
+  const payload = buildFlowlyExportPayload(data);
   const jsonString = JSON.stringify(payload, null, 2);
-  const stamp = new Date().toISOString().slice(0, 10);
-  const file = new File(Paths.document, `flowly-export-${stamp}.json`);
-  file.create({ intermediates: true, overwrite: true });
-  await file.write(jsonString);
+  const stamp = new Date().toISOString().replace(/[:.]/g, '-');
+  const targetDir = Paths.cache ?? Paths.document;
+  const file = new File(targetDir, `flowly-export-${stamp}.json`);
+  let shared = false;
+  let deletedTempFile = false;
 
-  const canShare = await Sharing.isAvailableAsync();
-  if (canShare) {
-    await Sharing.shareAsync(file.uri, {
-      mimeType: 'application/json',
-      dialogTitle: 'Export Flowly cycle data',
-      UTI: 'public.json',
-    });
+  const deleteTemp = () => {
+    try {
+      file.delete();
+      deletedTempFile = true;
+    } catch {
+      deletedTempFile = false;
+    }
+  };
+
+  try {
+    file.create({ intermediates: true, overwrite: true });
+    await file.write(jsonString);
+
+    const canShare = await Sharing.isAvailableAsync();
+    if (canShare) {
+      await Sharing.shareAsync(file.uri, {
+        mimeType: 'application/json',
+        dialogTitle: 'Export Flowly cycle data',
+        UTI: 'public.json',
+      });
+      shared = true;
+    }
+  } finally {
+    deleteTemp();
   }
-  return { uri: file.uri, shared: canShare };
+
+  return {
+    uri: file.uri,
+    shared,
+    deletedTempFile,
+    byteLength: jsonString.length,
+  };
 }

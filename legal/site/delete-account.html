@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Flowly &mdash; Delete Your Account &amp; Data</title>
+  <style>
+:root { color-scheme: light; }
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  line-height: 1.65;
+  background: #FFF6F3;
+  color: #3B2A2E;
+}
+.wrap {
+  max-width: 780px;
+  margin: 0 auto;
+  padding: 28px 18px 48px;
+}
+header {
+  background: #FFFFFF;
+  border: 1px solid #F3DCE0;
+  border-radius: 18px;
+  padding: 20px 22px;
+  margin-bottom: 18px;
+}
+.brand {
+  display: inline-block;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #B83A5A;
+  background: #FFD9DD;
+  padding: 4px 10px;
+  border-radius: 999px;
+  margin-bottom: 8px;
+}
+h1 { margin: 4px 0 6px; font-size: 28px; line-height: 1.25; color: #3B2A2E; }
+.meta { margin: 0; font-size: 14px; color: #574144; }
+nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+}
+nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: #FFF6F3;
+  border: 1px solid #E5C2C8;
+  color: #A72E4A;
+  font-weight: 600;
+  font-size: 14px;
+  text-decoration: none;
+}
+nav a[aria-current="page"] {
+  background: #B83A5A;
+  border-color: #B83A5A;
+  color: #FFFFFF;
+}
+main { display: grid; gap: 14px; }
+section {
+  background: #FFFFFF;
+  border: 1px solid #F3DCE0;
+  border-radius: 16px;
+  padding: 18px 22px;
+}
+h2 { margin: 0 0 8px; font-size: 18px; color: #A72E4A; }
+p { margin: 0 0 10px; }
+p:last-child { margin-bottom: 0; }
+ul { margin: 8px 0 0; padding-left: 20px; }
+li { margin-bottom: 6px; }
+a { color: #A72E4A; font-weight: 600; }
+footer {
+  margin-top: 22px;
+  font-size: 13px;
+  color: #574144;
+  text-align: center;
+}
+footer nav {
+  justify-content: center;
+  margin-top: 8px;
+}
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <span class="brand">Flowly Legal</span>
+      <h1>Delete Your Flowly Account &amp; Data</h1>
+      <p class="meta">Policy Version 2026-12-15-v3 &middot; Operator: [COMPANY_LEGAL_NAME]</p>
+      <nav aria-label="Legal documents">
+        <a href="index.html">Overview</a>
+        <a href="privacy-policy.html">Privacy Policy</a>
+        <a href="terms-of-service.html">Terms of Service</a>
+        <a href="medical-disclaimer.html">Medical Disclaimer</a>
+        <a href="delete-account.html" aria-current="page">Delete Account</a>
+      </nav>
+    </header>
+    <main>
+      <section id="who-this-applies-to">
+        <h2>1. Who this page applies to</h2>
+        <p><strong>Cloud sync users:</strong> This page is for users who opted into Optional Encrypted Cloud Sync and created a sync account.</p>
+        <p><strong>Local-only users:</strong> By default, Flowly stores all cycle dates, logs, symptoms, moods, pain ratings, and notes strictly on your phone with no account. If you never created a sync account, our servers hold zero data for you &mdash; open <strong>Settings &gt; Delete all data</strong> (or <strong>Privacy &amp; Consent</strong>) in the app, or uninstall the app, to erase your on-device data.</p>
+      </section>
+
+      <section id="how-to-request">
+        <h2>2. How to delete your cloud sync account</h2>
+        <p>You can request permanent deletion of your sync account in either of two ways:</p>
+        <ul>
+          <li><strong>Option A &mdash; Inside the Flowly app:</strong> Go to <strong>Settings &gt; Privacy &amp; Consent &gt; Delete my cloud data now</strong>. Re-authenticate with your sync email and login password and type <strong>DELETE</strong> to trigger the authenticated <code>DELETE /v1/account</code> endpoint.</li>
+          <li><strong>Option B &mdash; Without reinstalling the app (Email request):</strong> Send an email to <strong>[CONTACT_EMAIL]</strong> (or Grievance Officer: <strong>[GRIEVANCE_OFFICER_NAME_AND_EMAIL]</strong>) with the subject <code>Flowly Account Deletion Request</code>. Flowly does not expose an unauthenticated web deletion form endpoint.</li>
+        </ul>
+      </section>
+
+      <section id="identity-check">
+        <h2>3. Identity check &amp; what we do not ask for</h2>
+        <p>For email requests, we verify control of the registered sync email address (for example, by replying to or confirming from that exact email address) before deleting the account so third parties cannot delete someone else&rsquo;s backup.</p>
+        <p>We will <strong>never</strong> ask for your E2EE passphrase or Recovery Key &mdash; our servers do not hold them and cannot use them.</p>
+      </section>
+
+      <section id="what-is-deleted">
+        <h2>4. What is deleted &amp; what is not</h2>
+        <p><strong>Deleted from our live database (<code>users</code> row &amp; cascading tables):</strong></p>
+        <ul>
+          <li>Your sync account record (registered email address, client-derived auth hash, 2FA flag/secret, consent metadata).</li>
+          <li>All linked device records and active/revoked refresh token families.</li>
+          <li>Pending email verification and password reset tokens.</li>
+          <li>All wrapped encryption keys (passphrase and recovery envelopes) and all encrypted health ciphertext blobs.</li>
+          <li>Stored security audit event rows tied to your user ID.</li>
+          <li>Active access tokens are rejected immediately once deletion runs on the server.</li>
+        </ul>
+        <p style="margin-top: 10px;"><strong>Not erased synchronously upon deletion:</strong></p>
+        <ul>
+          <li><strong>Structured application logs:</strong> Server request logs never record request bodies, passwords, tokens, ciphertexts, or unmasked emails (emails are masked); log groups expire per <strong>[RETENTION_PERIODS]</strong>.</li>
+          <li><strong>Encrypted database backups:</strong> Automated KMS-encrypted PostgreSQL snapshots age out automatically on their rolling backup schedule per <strong>[RETENTION_PERIODS]</strong>.</li>
+          <li><strong>Short-lived cache entries:</strong> Ephemeral Redis rate-limit counters and token-revocation markers expire automatically by TTL (up to 60s&ndash;900s).</li>
+        </ul>
+      </section>
+
+      <section id="timeline-and-grievance">
+        <h2>5. Expected completion timeline &amp; grievances</h2>
+        <p>Cloud deletion requests are completed within <strong>[DELETION_SLA_DAYS]</strong>. General response timeframe for inquiries and grievances: <strong>[RESPONSE_TIMEFRAME]</strong>.</p>
+        <p>Privacy &amp; deletion contact: <strong>[CONTACT_EMAIL]</strong></p>
+        <p>Grievance Officer: <strong>[GRIEVANCE_OFFICER_NAME_AND_EMAIL]</strong></p>
+        <p>Operator address: [COMPANY_LEGAL_NAME], [REGISTERED_ADDRESS]</p>
+      </section>
+    </main>
+    <footer>
+      <p>Static page. Zero scripts, zero cookies, zero external fonts or trackers.</p>
+      <p>
+        <a href="delete-account.html">Delete Account</a> &middot;
+        <a href="index.html#rights-grievance">Data Rights &amp; Grievance Contact</a> &middot;
+        Grievance Officer: [GRIEVANCE_OFFICER_NAME_AND_EMAIL]
+      </p>
+    </footer>
+  </div>
+</body>
+</html>

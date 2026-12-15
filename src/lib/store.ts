@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { addDays, differenceInCalendarDays } from 'date-fns';
+import * as Notifications from 'expo-notifications';
 import {
   CyclePrediction,
   DEFAULT_CYCLE_LENGTH,
@@ -209,7 +210,6 @@ export const useFlowlyStore = create<FlowlyStore>((set, get) => ({
     await clearPersistedData(deps);
     await syncClient.logout().catch(() => {});
     try {
-      const Notifications = await import('expo-notifications');
       await Notifications.cancelAllScheduledNotificationsAsync();
     } catch {
       // Ignore if notifications module unavailable
@@ -291,7 +291,6 @@ export const useFlowlyStore = create<FlowlyStore>((set, get) => ({
         reliefReminderEnabled: false,
       };
       try {
-        const Notifications = await import('expo-notifications');
         await Notifications.cancelAllScheduledNotificationsAsync();
       } catch {
         // Ignore if unavailable
@@ -338,17 +337,33 @@ export const useFlowlyStore = create<FlowlyStore>((set, get) => ({
   },
 
   withdrawSyncAndDeleteCloud: async (email: string, loginPassword: string) => {
-    if (syncClient.getStatus().state === 'disabled') {
+    const wasDisabled = syncClient.getStatus().state === 'disabled';
+    if (wasDisabled) {
       const loginRes = await syncClient.login({ email, loginPassword });
       if (loginRes.mfaRequired) {
+        await syncClient.logout().catch(() => {});
         throw new Error(
           'Two-factor authentication is required; re-enable sync to sign in with 2FA before deleting your cloud account.'
         );
       }
     }
-    await syncClient.deleteCloudAccount(email, loginPassword);
-    await get().updateConsent({ syncAccepted: false });
-    set({ cloudDataRetainedNotice: false });
+    try {
+      await syncClient.deleteCloudAccount(email, loginPassword);
+    } catch (err) {
+      if (wasDisabled) {
+        await syncClient.logout().catch(() => {});
+      }
+      throw err;
+    }
+    try {
+      await get().updateConsent({ syncAccepted: false });
+      set({ cloudDataRetainedNotice: false });
+    } catch {
+      set({ cloudDataRetainedNotice: false });
+      throw new Error(
+        'Cloud account was deleted on the server, but updating local privacy state failed. Please restart Flowly or review Privacy & Consent.'
+      );
+    }
   },
 
   clearCloudDataRetainedNotice: () => set({ cloudDataRetainedNotice: false }),
@@ -658,7 +673,6 @@ export const useFlowlyStore = create<FlowlyStore>((set, get) => ({
     await clearPersistedData();
     await syncClient.logout().catch(() => {});
     try {
-      const Notifications = await import('expo-notifications');
       await Notifications.cancelAllScheduledNotificationsAsync();
     } catch {
       // Ignore if notifications module unavailable
