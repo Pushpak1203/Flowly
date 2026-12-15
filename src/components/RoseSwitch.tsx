@@ -12,15 +12,15 @@ interface RoseSwitchProps {
 /**
  * Custom rose-themed switch avoiding Android/iOS default green/blue system tints.
  */
-export function RoseSwitch({
-  value,
-  onValueChange,
-  accessibilityLabel,
-}: RoseSwitchProps) {
+export const RoseSwitch = React.forwardRef<any, RoseSwitchProps>(function RoseSwitch(
+  { value, onValueChange, accessibilityLabel },
+  ref
+) {
   const [focused, setFocused] = useState(false);
 
   return (
     <Pressable
+      ref={ref}
       accessibilityRole="switch"
       accessibilityLabel={accessibilityLabel}
       accessibilityState={{ checked: value }}
@@ -57,7 +57,7 @@ export function RoseSwitch({
       </View>
     </Pressable>
   );
-}
+});
 
 const styles = StyleSheet.create({
   hitZone: {

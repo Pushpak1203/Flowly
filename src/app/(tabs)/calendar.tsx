@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialIcons } from '@expo/vector-icons';
@@ -40,6 +40,8 @@ export default function CalendarScreen() {
   );
   const [selectedDate, setSelectedDate] = useState<string>(today);
   const [sheetOpen, setSheetOpen] = useState(false);
+  const sheetTriggerRef = useRef<any>(null);
+  const previewCardRef = useRef<any>(null);
 
   const monthDays = useMemo(() => {
     const start = startOfMonth(currentMonth);
@@ -101,12 +103,17 @@ export default function CalendarScreen() {
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
-      <TopBar centered accentColor={accent.accentDeep} />
-
-      <ScrollView
-        contentContainerStyle={styles.scroll}
-        showsVerticalScrollIndicator={false}
+      <View
+        style={{ flex: 1 }}
+        importantForAccessibility={sheetOpen ? 'no-hide-descendants' : 'auto'}
+        accessibilityElementsHidden={sheetOpen}
       >
+        <TopBar centered accentColor={accent.accentDeep} />
+
+        <ScrollView
+          contentContainerStyle={styles.scroll}
+          showsVerticalScrollIndicator={false}
+        >
         {/* Monthly Calendar Card */}
         <View style={styles.calendarCard}>
           <View style={styles.monthHeader}>
@@ -219,6 +226,7 @@ export default function CalendarScreen() {
                     accessibilityState={{ selected: isSelected }}
                     onPress={() => {
                       Haptics.selectionAsync().catch(() => {});
+                      sheetTriggerRef.current = previewCardRef.current;
                       setSelectedDate(dateStr);
                       setSheetOpen(true);
                     }}
@@ -377,9 +385,13 @@ export default function CalendarScreen() {
 
         {/* Selected Day Preview / Quick Sheet Trigger Card */}
         <FocusablePressable
+          ref={previewCardRef}
           accessibilityRole="button"
           accessibilityLabel={`Open log sheet for ${selectedLabel}`}
-          onPress={() => setSheetOpen(true)}
+          onPress={() => {
+            sheetTriggerRef.current = previewCardRef.current;
+            setSheetOpen(true);
+          }}
           style={styles.sheetPreviewCard}
         >
           <View
@@ -459,12 +471,14 @@ export default function CalendarScreen() {
         </View>
 
         <MedicalDisclaimerBanner />
-      </ScrollView>
+        </ScrollView>
+      </View>
 
       <DayLogBottomSheet
         visible={sheetOpen}
         dateStr={selectedDate}
         onClose={() => setSheetOpen(false)}
+        returnFocusRef={sheetTriggerRef}
       />
     </SafeAreaView>
   );

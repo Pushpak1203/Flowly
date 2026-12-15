@@ -21,38 +21,37 @@ interface FocusablePressableProps extends Omit<PressableProps, 'style'> {
 
 /**
  * Pressable with a visible high-contrast non-blue focus indicator for keyboard
- * and switch-access users.
+ * and switch-access users. Forwards refs so modal triggers can restore focus.
  */
-export function FocusablePressable({
-  style,
-  showFocusRing = true,
-  onFocus,
-  onBlur,
-  children,
-  ...rest
-}: FocusablePressableProps) {
-  const [focused, setFocused] = useState(false);
+export const FocusablePressable = React.forwardRef<any, FocusablePressableProps>(
+  function FocusablePressable(
+    { style, showFocusRing = true, onFocus, onBlur, children, ...rest },
+    ref
+  ) {
+    const [focused, setFocused] = useState(false);
 
-  return (
-    <Pressable
-      {...rest}
-      onFocus={(e) => {
-        setFocused(true);
-        onFocus?.(e);
-      }}
-      onBlur={(e) => {
-        setFocused(false);
-        onBlur?.(e);
-      }}
-      style={(state) => {
-        const base =
-          typeof style === 'function'
-            ? style({ pressed: state.pressed, focused })
-            : style;
-        return [base, focused && showFocusRing ? focusRingStyle : null];
-      }}
-    >
-      {children}
-    </Pressable>
-  );
-}
+    return (
+      <Pressable
+        ref={ref}
+        {...rest}
+        onFocus={(e) => {
+          setFocused(true);
+          onFocus?.(e);
+        }}
+        onBlur={(e) => {
+          setFocused(false);
+          onBlur?.(e);
+        }}
+        style={(state) => {
+          const base =
+            typeof style === 'function'
+              ? style({ pressed: state.pressed, focused })
+              : style;
+          return [base, focused && showFocusRing ? focusRingStyle : null];
+        }}
+      >
+        {children}
+      </Pressable>
+    );
+  }
+);

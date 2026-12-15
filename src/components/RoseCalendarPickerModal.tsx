@@ -33,6 +33,7 @@ interface RoseCalendarPickerModalProps {
   onSelectDate: (dateStr: string) => void;
   onClose: () => void;
   title?: string;
+  returnFocusRef?: React.RefObject<any>;
 }
 
 const WEEKDAYS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
@@ -44,6 +45,7 @@ export function RoseCalendarPickerModal({
   onSelectDate,
   onClose,
   title = 'Select last period start',
+  returnFocusRef,
 }: RoseCalendarPickerModalProps) {
   const initialDate = parseCalendarDate(selectedDate) ?? new Date();
   const [viewMonth, setViewMonth] = useState<Date>(startOfMonth(initialDate));
@@ -56,7 +58,7 @@ export function RoseCalendarPickerModal({
   ];
 
   const today = todayCalendarDate();
-  const focusTitleRef = useModalFocus(visible);
+  const focusTitleRef = useModalFocus(visible, returnFocusRef);
 
   return (
     <Modal

@@ -203,6 +203,28 @@ jest.mock('expo-sharing', () => ({
   shareAsync: jest.fn(async () => {}),
 }));
 
+const mockSyncState = { state: 'disabled' as 'disabled' | 'ready', encryptionActive: false };
+
+jest.mock('../syncBridge', () => ({
+  syncClient: {
+    getStatus: () => ({
+      state: mockSyncState.state,
+      pendingCount: 0,
+      lastSyncAt: null,
+      lastError: null,
+      encryptionActive: mockSyncState.encryptionActive,
+    }),
+    subscribe: () => () => {},
+    login: jest.fn(),
+    setupEncryption: jest.fn(),
+    flushSync: jest.fn(async () => ({ synced: true })),
+  },
+  describeSyncStatus: () => ({
+    title: 'Optional encrypted sync',
+    detail: 'Disabled',
+  }),
+}));
+
 type JsonNode = {
   type: string;
   props: Record<string, any>;
@@ -227,10 +249,10 @@ function assertTreeAccessible(rootJson: JsonNode | JsonNode[] | null, label: str
     // 1. Font scaling must never be disabled
     expect(n.props.allowFontScaling).not.toBe(false);
 
-    // 2. Every interactive Pressable with onPress (excluding explicit modal close backdrops labeled below) must have role + label or text
+    // 2. Every interactive Pressable/Switch must have role + non-empty label or text
     if (
       (n.type === 'Pressable' || n.type === 'Switch') &&
-      typeof n.props.onPress === 'function' &&
+      (typeof n.props.onPress === 'function' || typeof n.props.onValueChange === 'function') &&
       n.props.accessible !== false
     ) {
       expect({ screen: label, hasRole: Boolean(n.props.accessibilityRole) }).toEqual({
@@ -248,6 +270,27 @@ function assertTreeAccessible(rootJson: JsonNode | JsonNode[] | null, label: str
       });
     }
   }
+}
+
+function assertHeadersPresent(rootJson: JsonNode | JsonNode[] | null, expectedHeaders: string[]) {
+  const nodes = collectNodes(rootJson);
+  const headerTexts = nodes
+    .filter((n) => n.props.accessibilityRole === 'header')
+    .map((n) => extractText(n));
+  expect(headerTexts.length).toBeGreaterThan(0);
+  for (const text of expectedHeaders) {
+    expect(headerTexts).toContain(text);
+  }
+}
+
+function assertBackgroundHiddenState(rootJson: JsonNode | JsonNode[] | null, hidden: boolean) {
+  const nodes = collectNodes(rootJson);
+  const found = nodes.some(
+    (n) =>
+      n.props.accessibilityElementsHidden === hidden &&
+      n.props.importantForAccessibility === (hidden ? 'no-hide-descendants' : 'auto')
+  );
+  expect(found).toBe(true);
 }
 
 describe('Accessibility semantics audit across Flowly components and screens', () => {
@@ -377,35 +420,236 @@ describe('Accessibility semantics audit across Flowly components and screens', (
     const home = await render(<HomeScreen />);
     const homeJson = home.toJSON() as JsonNode;
     assertTreeAccessible(homeJson, 'HomeScreen');
+    assertHeadersPresent(homeJson, ['Flowly', 'Today for you', 'Quick log', 'When to see a doctor']);
     expect(collectNodes(homeJson).some((n) => n.props.accessibilityRole === 'progressbar')).toBe(true);
 
     const cal = await render(<CalendarScreen />);
     const calJson = cal.toJSON() as JsonNode;
     assertTreeAccessible(calJson, 'CalendarScreen');
+    assertHeadersPresent(calJson, ['Flowly', 'When to see a doctor']);
     const calText = extractText(calJson);
     expect(calText).toContain('●');
     expect(calText).toContain('◦');
 
     const relief = await render(<ReliefScreen />);
-    assertTreeAccessible(relief.toJSON() as JsonNode, 'ReliefScreen');
+    const reliefJson = relief.toJSON() as JsonNode;
+    assertTreeAccessible(reliefJson, 'ReliefScreen');
+    assertHeadersPresent(reliefJson, ['Pain & Cramp Relief', 'How bad is the pain?', 'Recommended for you']);
 
     const mood = await render(<MoodScreen />);
-    assertTreeAccessible(mood.toJSON() as JsonNode, 'MoodScreen');
+    const moodJson = mood.toJSON() as JsonNode;
+    assertTreeAccessible(moodJson, 'MoodScreen');
+    assertHeadersPresent(moodJson, ['How is your heart today?', 'Quick mood check-in']);
     await fireEvent.press(mood.getByLabelText('If you are struggling, view India national mental health helpline numbers'));
     const moodModalJson = mood.toJSON() as JsonNode;
     const moodNodes = collectNodes(moodModalJson);
-    const helplineBtn = moodNodes.find((n) =>
-      String(n.props.accessibilityLabel || '').includes('14416')
-    );
-    expect(helplineBtn?.props.accessibilityLabel).toContain('Opens phone dialer');
+    for (const num of ['14416', '1-800-891-4416', '112']) {
+      const btn = moodNodes.find((n) => String(n.props.accessibilityLabel || '').includes(num));
+      expect(btn?.props.accessibilityLabel).toContain('Opens phone dialer');
+    }
 
     const nutrition = await render(<NutritionScreen />);
-    assertTreeAccessible(nutrition.toJSON() as JsonNode, 'NutritionScreen');
+    const nutritionJson = nutrition.toJSON() as JsonNode;
+    assertTreeAccessible(nutritionJson, 'NutritionScreen');
+    assertHeadersPresent(nutritionJson, ['Eat more of', 'Go easy on', 'Craving Swaps']);
 
     const privacy = await render(<PrivacySettingsScreen />);
-    assertTreeAccessible(privacy.toJSON() as JsonNode, 'PrivacySettingsScreen');
+    const privacyJson = privacy.toJSON() as JsonNode;
+    assertTreeAccessible(privacyJson, 'PrivacySettingsScreen');
+    assertHeadersPresent(privacyJson, ['Privacy & Consent', 'Encrypted on your device', 'Manage permissions']);
 
     const settings = await render(<SettingsScreen />);
-    assertTreeAccessible(settings.toJSON() as JsonNode, 'SettingsScreen');
+    const settingsJson = settings.toJSON() as JsonNode;
+    assertTreeAccessible(settingsJson, 'SettingsScreen');
+    assertHeadersPresent(settingsJson, ['Reminders & Settings', 'Your data controls']);
+  });
+
+  it('isolates background accessibility trees while every modal overlay is open and restores on close', async () => {
+    // 1. Onboarding -> RoseCalendarPickerModal
+    const onboarding = await render(<OnboardingScreen />);
+    assertBackgroundHiddenState(onboarding.toJSON() as JsonNode, false);
+    await fireEvent.press(onboarding.getByLabelText(/Choose last period start date/));
+    assertBackgroundHiddenState(onboarding.toJSON() as JsonNode, true);
+    await fireEvent.press(onboarding.getByLabelText('Close'));
+    assertBackgroundHiddenState(onboarding.toJSON() as JsonNode, false);
+    await onboarding.unmount();
+
+    // 2. Home -> DayLogBottomSheet
+    const home = await render(<HomeScreen />);
+    assertBackgroundHiddenState(home.toJSON() as JsonNode, false);
+    await fireEvent.press(home.getByLabelText(/Quick log flow/));
+    assertBackgroundHiddenState(home.toJSON() as JsonNode, true);
+    await fireEvent.press(home.getByLabelText('Done editing day log'));
+    assertBackgroundHiddenState(home.toJSON() as JsonNode, false);
+    await home.unmount();
+
+    // 3. Calendar -> DayLogBottomSheet
+    const cal = await render(<CalendarScreen />);
+    assertBackgroundHiddenState(cal.toJSON() as JsonNode, false);
+    await fireEvent.press(cal.getByLabelText(/Open log sheet/));
+    assertBackgroundHiddenState(cal.toJSON() as JsonNode, true);
+    await fireEvent.press(cal.getByLabelText('Done editing day log'));
+    assertBackgroundHiddenState(cal.toJSON() as JsonNode, false);
+    await cal.unmount();
+
+    // 4. Relief -> BreathingExerciseModal, PracticeDetailModal, Doctor modal
+    const relief = await render(<ReliefScreen />);
+    assertBackgroundHiddenState(relief.toJSON() as JsonNode, false);
+    await fireEvent.press(relief.getByLabelText(/4-7-8/i));
+    assertBackgroundHiddenState(relief.toJSON() as JsonNode, true);
+    await fireEvent.press(relief.getByLabelText('Close breathing exercise'));
+    assertBackgroundHiddenState(relief.toJSON() as JsonNode, false);
+
+    await fireEvent.press(relief.getByLabelText(/Warm compress|Child's Pose/i));
+    assertBackgroundHiddenState(relief.toJSON() as JsonNode, true);
+    await fireEvent.press(relief.getByLabelText('Close practice details'));
+    assertBackgroundHiddenState(relief.toJSON() as JsonNode, false);
+
+    await fireEvent.press(relief.getByLabelText('When to see a doctor for period pain'));
+    assertBackgroundHiddenState(relief.toJSON() as JsonNode, true);
+    await fireEvent.press(relief.getByLabelText('Close guidance'));
+    assertBackgroundHiddenState(relief.toJSON() as JsonNode, false);
+    await relief.unmount();
+
+    // 5. Mood -> Helpline Modal
+    const mood = await render(<MoodScreen />);
+    assertBackgroundHiddenState(mood.toJSON() as JsonNode, false);
+    await fireEvent.press(mood.getByLabelText('If you are struggling, view India national mental health helpline numbers'));
+    assertBackgroundHiddenState(mood.toJSON() as JsonNode, true);
+    await fireEvent.press(mood.getAllByLabelText('Close helpline dialog').at(-1)!);
+    assertBackgroundHiddenState(mood.toJSON() as JsonNode, false);
+    await mood.unmount();
+
+    // 6. Recovery -> Confirm Erase Modal
+    useFlowlyStore.setState({ recoveryError: { reason: 'corrupt_blob', message: 'Cannot decrypt' } });
+    const recovery = await render(<RecoveryScreen />);
+    assertBackgroundHiddenState(recovery.toJSON() as JsonNode, false);
+    await fireEvent.press(recovery.getByLabelText('Erase unreadable data and start fresh'));
+    assertBackgroundHiddenState(recovery.toJSON() as JsonNode, true);
+    await fireEvent.press(recovery.getByLabelText('Cancel erase'));
+    assertBackgroundHiddenState(recovery.toJSON() as JsonNode, false);
+    await recovery.unmount();
+
+    // 7. Settings -> RoseTimePickerModal, Sync modal, Delete modal
+    useFlowlyStore.setState({
+      recoveryError: null,
+      reminderSettings: {
+        periodAlertEnabled: false,
+        periodDaysBefore: 2,
+        dailyLogEnabled: true,
+        dailyLogHour: 20,
+        dailyLogMinute: 0,
+        reliefReminderEnabled: false,
+      },
+      consent: {
+        coreProcessingAccepted: true,
+        remindersAccepted: false,
+        syncAccepted: true,
+        policyVersion: CURRENT_POLICY_VERSION,
+        updatedAt: '2026-12-15T00:00:00.000Z',
+      },
+    });
+    const settings = await render(<SettingsScreen />);
+    assertBackgroundHiddenState(settings.toJSON() as JsonNode, false);
+    await fireEvent.press(settings.getByLabelText(/Change daily reminder time/));
+    assertBackgroundHiddenState(settings.toJSON() as JsonNode, true);
+    await fireEvent.press(settings.getAllByLabelText('Close time picker').at(-1)!);
+    assertBackgroundHiddenState(settings.toJSON() as JsonNode, false);
+
+    await fireEvent.press(settings.getByLabelText('Configure optional encrypted sync'));
+    assertBackgroundHiddenState(settings.toJSON() as JsonNode, true);
+    await fireEvent.press(settings.getAllByLabelText('Close sync dialog').at(-1)!);
+    assertBackgroundHiddenState(settings.toJSON() as JsonNode, false);
+
+    await fireEvent.press(settings.getByLabelText('Delete all cycle data'));
+    assertBackgroundHiddenState(settings.toJSON() as JsonNode, true);
+    await fireEvent.press(settings.getByLabelText('Cancel delete'));
+    assertBackgroundHiddenState(settings.toJSON() as JsonNode, false);
+    await settings.unmount();
+
+    // 8. Privacy -> Withdraw Core, Confirm Local Delete, Withdraw Sync, Delete Cloud Account
+    mockSyncState.state = 'ready';
+    mockSyncState.encryptionActive = true;
+    const privacy = await render(<PrivacySettingsScreen />);
+    assertBackgroundHiddenState(privacy.toJSON() as JsonNode, false);
+
+    await fireEvent.press(privacy.getByLabelText('Toggle consent for local cycle data processing'));
+    assertBackgroundHiddenState(privacy.toJSON() as JsonNode, true);
+    await fireEvent.press(privacy.getByLabelText('Delete all my local data now'));
+    assertBackgroundHiddenState(privacy.toJSON() as JsonNode, true);
+    await fireEvent.press(privacy.getByLabelText('Cancel deleting local data'));
+    assertBackgroundHiddenState(privacy.toJSON() as JsonNode, false);
+
+    await fireEvent.press(privacy.getByLabelText('Toggle consent for optional encrypted cloud sync'));
+    assertBackgroundHiddenState(privacy.toJSON() as JsonNode, true);
+    await fireEvent.press(privacy.getByLabelText('Cancel withdrawing sync consent'));
+    assertBackgroundHiddenState(privacy.toJSON() as JsonNode, false);
+
+    await fireEvent.press(privacy.getByLabelText('Delete my cloud data now'));
+    assertBackgroundHiddenState(privacy.toJSON() as JsonNode, true);
+    await fireEvent.press(privacy.getByLabelText('Cancel cloud deletion'));
+    assertBackgroundHiddenState(privacy.toJSON() as JsonNode, false);
+    await privacy.unmount();
+    mockSyncState.state = 'disabled';
+    mockSyncState.encryptionActive = false;
+  });
+
+  it('disables OS autofill on E2EE passphrase and cloud-deletion confirmation inputs while allowing email and current-password', async () => {
+    useFlowlyStore.setState({
+      consent: {
+        coreProcessingAccepted: true,
+        remindersAccepted: false,
+        syncAccepted: true,
+        policyVersion: CURRENT_POLICY_VERSION,
+        updatedAt: '2026-12-15T00:00:00.000Z',
+      },
+    });
+    const settings = await render(<SettingsScreen />);
+    await fireEvent.press(settings.getByLabelText('Configure optional encrypted sync'));
+
+    const syncEmailInput = settings.getByLabelText('Sync account email');
+    expect(syncEmailInput.props.autoComplete).toBe('email');
+    expect(syncEmailInput.props.textContentType).toBe('emailAddress');
+
+    const syncLoginPwInput = settings.getByLabelText('Login password, minimum 12 characters');
+    expect(syncLoginPwInput.props.autoComplete).toBe('current-password');
+    expect(syncLoginPwInput.props.textContentType).toBe('password');
+    expect(syncLoginPwInput.props.secureTextEntry).toBe(true);
+
+    const passphraseInput = settings.getByLabelText('Separate E2EE encryption passphrase, minimum 12 characters');
+    expect(passphraseInput.props.autoComplete).toBe('off');
+    expect(passphraseInput.props.importantForAutofill).toBe('no');
+    expect(passphraseInput.props.textContentType).toBe('none');
+    expect(passphraseInput.props.autoCorrect).toBe(false);
+    expect(passphraseInput.props.autoCapitalize).toBe('none');
+    expect(passphraseInput.props.spellCheck).toBe(false);
+    expect(passphraseInput.props.secureTextEntry).toBe(true);
+    await fireEvent.press(settings.getByLabelText('Show encryption passphrase'));
+    expect(
+      settings.getByLabelText('Separate E2EE encryption passphrase, minimum 12 characters').props.secureTextEntry
+    ).toBe(false);
+
+    mockSyncState.state = 'ready';
+    const privacy = await render(<PrivacySettingsScreen />);
+    await fireEvent.press(privacy.getByLabelText('Delete my cloud data now'));
+
+    const delEmail = privacy.getByLabelText('Sync account email');
+    expect(delEmail.props.autoComplete).toBe('email');
+    expect(delEmail.props.textContentType).toBe('emailAddress');
+
+    const delPw = privacy.getByLabelText('Login password');
+    expect(delPw.props.autoComplete).toBe('current-password');
+    expect(delPw.props.textContentType).toBe('password');
+    expect(delPw.props.secureTextEntry).toBe(true);
+
+    const delConfirm = privacy.getByLabelText('Confirmation, type DELETE in capital letters');
+    expect(delConfirm.props.autoComplete).toBe('off');
+    expect(delConfirm.props.importantForAutofill).toBe('no');
+    expect(delConfirm.props.textContentType).toBe('none');
+    expect(delConfirm.props.autoCorrect).toBe(false);
+    expect(delConfirm.props.autoCapitalize).toBe('none');
+    expect(delConfirm.props.spellCheck).toBe(false);
+
+    mockSyncState.state = 'disabled';
   });
 });

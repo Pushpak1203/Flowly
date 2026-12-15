@@ -11,18 +11,20 @@ import { palette, radii, shadows, spacing, typography } from '../../theme/tokens
 interface PracticeDetailModalProps {
   practice: ReliefPractice | null;
   onClose: () => void;
+  returnFocusRef?: React.RefObject<any>;
 }
 
 function PracticeDetailContent({
   practice,
   onClose,
+  focusTitleRef,
 }: {
   practice: ReliefPractice;
   onClose: () => void;
+  focusTitleRef: React.RefObject<any>;
 }) {
   const [running, setRunning] = useState(false);
   const [secondsLeft, setSecondsLeft] = useState(practice.durationSeconds);
-  const focusTitleRef = useModalFocus(true);
 
   useEffect(() => {
     if (!running) return;
@@ -122,9 +124,10 @@ function PracticeDetailContent({
 export function PracticeDetailModal({
   practice,
   onClose,
+  returnFocusRef,
 }: PracticeDetailModalProps) {
   const reducedMotion = useReducedMotion();
-  if (!practice) return null;
+  const focusTitleRef = useModalFocus(Boolean(practice), returnFocusRef);
 
   return (
     <Modal
@@ -133,13 +136,16 @@ export function PracticeDetailModal({
       animationType={reducedMotion ? 'none' : 'slide'}
       onRequestClose={onClose}
     >
-      <View style={styles.backdrop} accessibilityViewIsModal>
-        <PracticeDetailContent
-          key={practice.id}
-          practice={practice}
-          onClose={onClose}
-        />
-      </View>
+      {practice ? (
+        <View style={styles.backdrop} accessibilityViewIsModal>
+          <PracticeDetailContent
+            key={practice.id}
+            practice={practice}
+            onClose={onClose}
+            focusTitleRef={focusTitleRef}
+          />
+        </View>
+      ) : null}
     </Modal>
   );
 }

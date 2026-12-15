@@ -74,6 +74,26 @@
 - [ ] With **Remove animations / Reduce animations ON**: verify `SkeletonCard` stops pulsing, `Mood` breathing circle stops scaling, and modals/navigation do not animate unnecessarily (`reducedMotion`).
 - [ ] Rotate device to **Landscape** on Home, Calendar, Mood, Relief, Nutrition, Settings, and Consent: confirm all content remains reachable via scroll with zero horizontal cutoff.
 
+### 10. All 14 Modal Overlays — Android TalkBack Isolation & Trigger Return
+*(Jest verifies `importantForAccessibility="no-hide-descendants"` and `accessibilityElementsHidden={true}` on background containers, plus `useModalFocus` scheduling, in mocked tests — **Jest cannot prove real Android TalkBack focus trapping or return**. Verify each overlay manually below: open via its trigger, swipe repeatedly to confirm background elements are unreachable, press Android Back or Close, and confirm TalkBack focus returns to the exact trigger button.)*
+
+- [ ] `RoseCalendarPickerModal` ([src/components/RoseCalendarPickerModal.tsx](file:///c:/Users/pushp/Desktop/Flowly/src/components/RoseCalendarPickerModal.tsx)) via `Choose last period start date` in Onboarding
+- [ ] `DayLogBottomSheet` ([src/features/tracking/DayLogBottomSheet.tsx](file:///c:/Users/pushp/Desktop/Flowly/src/features/tracking/DayLogBottomSheet.tsx)) via `Quick log flow` pill on Home
+- [ ] `DayLogBottomSheet` via day cell / selected-day preview card on Calendar
+- [ ] `BreathingExerciseModal` ([src/features/relief/BreathingExerciseModal.tsx](file:///c:/Users/pushp/Desktop/Flowly/src/features/relief/BreathingExerciseModal.tsx)) via breathing card on Relief
+- [ ] `PracticeDetailModal` ([src/features/relief/PracticeDetailModal.tsx](file:///c:/Users/pushp/Desktop/Flowly/src/features/relief/PracticeDetailModal.tsx)) via yoga/heat practice card on Relief
+- [ ] `"When to check in with a doctor"` Modal ([src/app/(tabs)/relief.tsx](file:///c:/Users/pushp/Desktop/Flowly/src/app/(tabs)/relief.tsx)) via doctor banner on Relief
+- [ ] `"If you're struggling"` Helpline Modal ([src/app/(tabs)/mood.tsx](file:///c:/Users/pushp/Desktop/Flowly/src/app/(tabs)/mood.tsx)) via `"If you're struggling"` card on Mood
+- [ ] `RoseTimePickerModal` ([src/components/RoseTimePickerModal.tsx](file:///c:/Users/pushp/Desktop/Flowly/src/components/RoseTimePickerModal.tsx)) via `"Change daily reminder time"` pill in Settings
+- [ ] `"Optional Encrypted Sync"` Modal ([src/app/settings.tsx](file:///c:/Users/pushp/Desktop/Flowly/src/app/settings.tsx)) via `"Set up / Manage encrypted sync"` in Settings
+- [ ] `"Delete all Flowly data?"` Modal ([src/app/settings.tsx](file:///c:/Users/pushp/Desktop/Flowly/src/app/settings.tsx)) via `"Delete all data"` in Settings
+- [ ] `"Withdraw local processing consent?"` Modal ([src/app/privacy.tsx](file:///c:/Users/pushp/Desktop/Flowly/src/app/privacy.tsx)) via local processing switch in Privacy & Consent
+- [ ] `"Delete all local data now?"` Modal ([src/app/privacy.tsx](file:///c:/Users/pushp/Desktop/Flowly/src/app/privacy.tsx)) via `"Delete all my local data now"` inside withdraw modal
+- [ ] `"Withdraw cloud sync consent?"` Modal ([src/app/privacy.tsx](file:///c:/Users/pushp/Desktop/Flowly/src/app/privacy.tsx)) via cloud sync switch (when active) in Privacy & Consent
+- [ ] `"Delete cloud account & data"` Modal ([src/app/privacy.tsx](file:///c:/Users/pushp/Desktop/Flowly/src/app/privacy.tsx)) via `"Delete my cloud data now"` in Privacy & Consent
+- [ ] `"Erase unreadable local data?"` Modal ([src/app/recovery.tsx](file:///c:/Users/pushp/Desktop/Flowly/src/app/recovery.tsx)) via `"Erase and start fresh"` on Recovery screen
+- [ ] `ToastBanner` ([src/components/ToastBanner.tsx](file:///c:/Users/pushp/Desktop/Flowly/src/components/ToastBanner.tsx)) passive status banner (`pointerEvents="none"`, `accessibilityLiveRegion="polite"`): confirm spoken without stealing focus or blocking swipes.
+
 ---
 
 **Reviewer Sign-off:**  

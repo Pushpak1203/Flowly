@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import {
   ScrollView,
   StyleSheet,
@@ -45,6 +45,7 @@ export default function OnboardingScreen() {
   const [activeStep, setActiveStep] = useState<1 | 2 | 3 | 4>(1);
   const [calendarOpen, setCalendarOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const calendarTriggerRef = useRef<any>(null);
 
   const parsedDate = parseCalendarDate(lastPeriodDate);
   const formattedDate = parsedDate ? format(parsedDate, 'MM/dd/yyyy') : lastPeriodDate;
@@ -88,10 +89,15 @@ export default function OnboardingScreen() {
 
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
-      <ScrollView
-        contentContainerStyle={styles.scroll}
-        showsVerticalScrollIndicator={false}
+      <View
+        style={{ flex: 1 }}
+        importantForAccessibility={calendarOpen ? 'no-hide-descendants' : 'auto'}
+        accessibilityElementsHidden={calendarOpen}
       >
+        <ScrollView
+          contentContainerStyle={styles.scroll}
+          showsVerticalScrollIndicator={false}
+        >
         {/* Top Progress Dots */}
         <View style={styles.progressHeader}>
           <View
@@ -143,6 +149,7 @@ export default function OnboardingScreen() {
           </View>
           <View style={styles.dateRow}>
             <FocusablePressable
+              ref={calendarTriggerRef}
               accessibilityRole="button"
               accessibilityLabel={`Choose last period start date, currently ${formattedDate}`}
               accessibilityState={{ disabled: unsureDate }}
@@ -425,12 +432,14 @@ export default function OnboardingScreen() {
           </Text>
           <MaterialIcons name="arrow-forward" size={20} color={palette.onPrimary} importantForAccessibility="no-hide-descendants" />
         </FocusablePressable>
-      </ScrollView>
+        </ScrollView>
+      </View>
 
       <RoseCalendarPickerModal
         visible={calendarOpen}
         selectedDate={lastPeriodDate}
         maxDate={todayCalendarDate()}
+        returnFocusRef={calendarTriggerRef}
         onSelectDate={(d) => {
           setLastPeriodDate(d);
           setUnsureDate(false);

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   AccessibilityInfo,
   Linking,
@@ -74,8 +74,13 @@ export default function SettingsScreen() {
   const [focusedSyncField, setFocusedSyncField] = useState<string | null>(null);
   const [syncBusy, setSyncBusy] = useState(false);
 
-  const syncModalTitleRef = useModalFocus(syncModalOpen);
-  const deleteModalTitleRef = useModalFocus(confirmDeleteOpen);
+  const timeTriggerRef = useRef<any>(null);
+  const syncTriggerRef = useRef<any>(null);
+  const deleteTriggerRef = useRef<any>(null);
+
+  const syncModalTitleRef = useModalFocus(syncModalOpen, syncTriggerRef);
+  const deleteModalTitleRef = useModalFocus(confirmDeleteOpen, deleteTriggerRef);
+  const anyOverlayOpen = timePickerOpen || syncModalOpen || confirmDeleteOpen;
 
   useEffect(() => {
     const unsub = syncClient.subscribe(setSyncStatus);
@@ -172,12 +177,17 @@ export default function SettingsScreen() {
 
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
-      <TopBar mode="back" title="Reminders & Settings" />
-
-      <ScrollView
-        contentContainerStyle={styles.scroll}
-        showsVerticalScrollIndicator={false}
+      <View
+        style={{ flex: 1 }}
+        importantForAccessibility={anyOverlayOpen ? 'no-hide-descendants' : 'auto'}
+        accessibilityElementsHidden={anyOverlayOpen}
       >
+        <TopBar mode="back" title="Reminders & Settings" />
+
+        <ScrollView
+          contentContainerStyle={styles.scroll}
+          showsVerticalScrollIndicator={false}
+        >
         {/* Real Notification Status Banner */}
         <View
           style={[
@@ -406,6 +416,7 @@ export default function SettingsScreen() {
               Reminder time
             </Text>
             <FocusablePressable
+              ref={timeTriggerRef}
               disabled={!reminderSettings.dailyLogEnabled}
               accessibilityRole="button"
               accessibilityLabel={`Change daily reminder time, currently ${formatTime12h(
@@ -534,35 +545,36 @@ export default function SettingsScreen() {
                   ? 'Cloud sync consent is off and this device is signed out. Previously synced encrypted records remain on the server until you delete your cloud account in Privacy & Consent.'
                   : 'Optional encrypted sync consent is off. Turn on Optional Encrypted Sync in Privacy & Consent if you want to back up encrypted records across devices.'}
               </Text>
-              <Pressable
+              <FocusablePressable
                 accessibilityRole="button"
                 accessibilityLabel="Open Privacy and Consent to review sync consent"
                 onPress={() => router.push('/privacy')}
                 style={styles.dataBtnSecondary}
               >
-                <MaterialIcons name="verified-user" size={19} color={palette.primary} />
+                <MaterialIcons name="verified-user" size={19} color={palette.primary} importantForAccessibility="no-hide-descendants" />
                 <Text style={[styles.dataBtnSecondaryText, { fontFamily: typography.fontFamily.bold }]}>
                   Manage sync consent
                 </Text>
-              </Pressable>
+              </FocusablePressable>
             </View>
           ) : (
             <View style={styles.dataButtons}>
-              <Pressable
+              <FocusablePressable
+                ref={syncTriggerRef}
                 accessibilityRole="button"
                 accessibilityLabel="Configure optional encrypted sync"
                 onPress={() => setSyncModalOpen(true)}
                 style={styles.dataBtnSecondary}
               >
-                <MaterialIcons name="sync-lock" size={19} color={palette.primary} />
+                <MaterialIcons name="sync-lock" size={19} color={palette.primary} importantForAccessibility="no-hide-descendants" />
                 <Text style={[styles.dataBtnSecondaryText, { fontFamily: typography.fontFamily.bold }]}>
                   {syncStatus.state === 'disabled'
                     ? 'Set up optional encrypted sync'
                     : 'Manage encrypted sync'}
                 </Text>
-              </Pressable>
+              </FocusablePressable>
               {syncStatus.encryptionActive && (
-                <Pressable
+                <FocusablePressable
                   accessibilityRole="button"
                   accessibilityLabel="Sync now"
                   onPress={async () => {
@@ -571,11 +583,11 @@ export default function SettingsScreen() {
                   }}
                   style={styles.dataBtnNeutral}
                 >
-                  <MaterialIcons name="sync" size={19} color={palette.onSurface} />
+                  <MaterialIcons name="sync" size={19} color={palette.onSurface} importantForAccessibility="no-hide-descendants" />
                   <Text style={[styles.dataBtnNeutralText, { fontFamily: typography.fontFamily.semiBold }]}>
                     Sync now
                   </Text>
-                </Pressable>
+                </FocusablePressable>
               )}
             </View>
           )}
@@ -641,6 +653,7 @@ export default function SettingsScreen() {
             </FocusablePressable>
 
             <FocusablePressable
+              ref={deleteTriggerRef}
               accessibilityRole="button"
               accessibilityLabel="Delete all cycle data"
               onPress={() => setConfirmDeleteOpen(true)}
@@ -716,12 +729,14 @@ export default function SettingsScreen() {
             Flowly is designed for personal wellness tracking and cycle awareness. Predictions are statistical estimates only—not for contraception, fertility planning, diagnosis, or medical treatment. Always consult a healthcare provider with any health concerns.
           </Text>
         </FocusablePressable>
-      </ScrollView>
+        </ScrollView>
+      </View>
 
       <RoseTimePickerModal
         visible={timePickerOpen}
         hour={reminderSettings.dailyLogHour}
         minute={reminderSettings.dailyLogMinute}
+        returnFocusRef={timeTriggerRef}
         onConfirm={(h, m) => {
           updateReminderSettings({ dailyLogHour: h, dailyLogMinute: m });
           showToast(`Daily reminder set to ${formatTime12h(h, m)}`);
@@ -865,7 +880,7 @@ export default function SettingsScreen() {
                             selectionColor={palette.rose}
                             cursorColor={palette.primary}
                             secureTextEntry={!showSyncLoginPw}
-                            autoComplete="password"
+                            autoComplete="current-password"
                             textContentType="password"
                             accessibilityLabel="Login password, minimum 12 characters"
                             style={[
@@ -913,7 +928,12 @@ export default function SettingsScreen() {
                         selectionColor={palette.rose}
                         cursorColor={palette.primary}
                         secureTextEntry={!showSyncPassphrase}
-                        textContentType="newPassword"
+                        autoComplete="off"
+                        importantForAutofill="no"
+                        textContentType="none"
+                        autoCorrect={false}
+                        autoCapitalize="none"
+                        spellCheck={false}
                         accessibilityLabel="Separate E2EE encryption passphrase, minimum 12 characters"
                         style={[
                           styles.syncInput,

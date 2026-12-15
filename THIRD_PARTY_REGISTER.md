@@ -1,24 +1,44 @@
-# Flowly Third-Party & Supply-Chain Register (Phase 4)
+# Flowly Third-Party & Supply-Chain Register (Phase 4 & Phase 5 Update)
 
-**Audit Date:** December 14, 2026  
-**Baseline Compared Against:** Phase 0 (`b7d12ff`) -> Phase 4
+**Audit Date:** December 15, 2026 (Phase 4 baseline: December 14, 2026)  
+**Baseline Compared Against:** Phase 0 (`b7d12ff`) -> Phase 4 (`8d1a6ae`) -> Phase 5 (`477c046` + cleanup)
 
 ---
 
-## 1. Dependency Diff vs Phase 0 (`package.json` & `package-lock.json`)
+## 1. Dependency Diff vs Phase 0 & Phase 4 (`package.json` & `package-lock.json`)
 
-| Package | Change in Phases 1–4 | Maintainer / Publisher | Reason / Notes |
+**Current `package.json` counts:** **30** runtime `dependencies`, **9** `devDependencies` (`+2` devDependencies in Phase 5), **1** local zero-dependency lint plugin (`scripts/eslint-rn-a11y.cjs`).
+
+| Package | Change in Phases 1–5 | Maintainer / Publisher | Reason / Notes |
 | :--- | :--- | :--- | :--- |
 | `react-dom` | **Removed** (Phase 4) | Meta Platforms / React | Leftover web renderer from removed web target (`commit 3a43862`); unused in Android-first app. |
 | `@react-navigation/bottom-tabs` | **Removed** (Phase 4) | React Navigation | Unused; `expo-router` SDK 58 bundles its own navigation core. |
 | `@react-navigation/native` | **Removed** (Phase 4) | React Navigation | Unused; zero imports in `src/`. |
 | `eslint-config-expo` | **Moved** from `dependencies` -> `devDependencies` (Phase 4) | Expo / 650 Industries | Dev lint config should not live in runtime `dependencies`. |
 | `@types/node` | **Moved** from `dependencies` -> `devDependencies` (Phase 4) | DefinitelyTyped | Dev/Jest type definitions only; zero runtime need. |
-| All other 30 runtime deps + 7 devDeps | Unchanged versions (installed via `npx expo install` / SDK 58 pinned) | Expo / Meta / Software Mansion / Paul Miller (@noble) / Poimandres (zustand) / date-fns | Zero new third-party dependencies added across Phases 1–4. |
+| `@testing-library/react-native` (`14.1.1`) | **Added** to `devDependencies` (Phase 5) | Callstack | Automated React Native Testing Library accessibility assertions in `src/lib/__tests__/accessibilityAudit.test.tsx`. |
+| `test-renderer` (`1.3.3`) | **Added** to `devDependencies` (Phase 5) | React / community | Required peer dependency of `@testing-library/react-native@14.1.1` for React 19 rendering in Jest. |
+| `scripts/eslint-rn-a11y.cjs` (local plugin) | **Added** locally (Phase 5) | Flowly (in-repo, 0 external deps) | Enforces `no-disabled-font-scaling` and `interactive-needs-role-and-label` under ESLint 9 flat config (`eslint@^9.39.5`). `eslint-plugin-react-native-a11y` was **rejected** because `npm view eslint-plugin-react-native-a11y peerDependencies` outputs `{ eslint: '^3 \|\| ^4 \|\| ^5 \|\| ^6 \|\| ^7 \|\| ^8' }`, excluding ESLint 9. |
+| All 30 runtime `dependencies` + other 7 `devDependencies` | Unchanged versions (installed via `npx expo install` / SDK 58 pinned) | Expo / Meta / Software Mansion / Paul Miller (@noble) / Poimandres (zustand) / date-fns | Zero runtime third-party dependencies added across Phases 1–5. |
+
+### Phase 5 `devDependencies` & Transitive Additions Inventory
+
+| Package | Exact Version | Dev-Only? | Last Modified (`npm view <pkg> time.modified`) | Install Scripts? | Licence | Why Added |
+| :--- | :---: | :---: | :--- | :---: | :---: | :--- |
+| `@testing-library/react-native` | `14.1.1` | **Yes** (`devDependencies`; note below on `peerOptional`) | `2026-12-01T10:42:26.975Z` | **No** (`false`) | MIT | Component & screen accessibility test runner (`accessibilityAudit.test.tsx`). |
+| `test-renderer` | `1.3.3` | **Yes** (`devDependencies`; peer of RNTL) | `2026-12-07T08:12:23.093Z` | **No** (`false`) | MIT | React 19 test tree renderer required by `@testing-library/react-native@14.1.1`. |
+| `react-reconciler` | `0.34.0` | **Yes** (transitive via `test-renderer`) | `2026-12-14T16:25:11.299Z` | **No** (`false`) | MIT | Transitive dependency of `test-renderer@1.3.3`. |
+| `@types/react-reconciler` | `0.34.1` | **Yes** (transitive via `test-renderer`) | `2026-10-21T09:05:54.730Z` | **No** (`false`) | MIT | Type definitions pulled by `test-renderer@1.3.3`. |
+| `redent` | `3.0.0` | **Yes** (transitive via RNTL) | `2022-06-26T09:41:12.754Z` (4.0.0 also 2022-06-26; >2 yrs stable string util) | **No** (`false`) | MIT | Dedents formatted test failure output for `@testing-library/react-native`. |
+| `indent-string` | `4.0.0` | **Yes** (transitive via `redent`) | `2026-11-15T16:42:56.082Z` | **No** (`false`) | MIT | Transitive helper pulled by `redent@3.0.0`. |
+| `strip-indent` | `3.0.0` | **Yes** (transitive via `redent`) | `2025-10-12T14:55:54.644Z` | **No** (`false`) | MIT | Transitive helper pulled by `redent@3.0.0`. |
+| `min-indent` | `1.0.1` | **Yes** (transitive via `strip-indent`) | `2022-06-19T20:15:06.658Z` (>2 yrs unmaintained tiny string helper) | **No** (`false`) | MIT | Transitive helper pulled by `strip-indent@3.0.0`. |
+
+> **Important `npm ls --omit=dev` / `peerOptional` Note:** Neither `@testing-library/react-native` nor `test-renderer` is listed in `package.json` `"dependencies"`, and neither is imported by any app source file outside `src/lib/__tests__/`. However, `expo-router@58.1.0` (a production dependency) declares an optional peer dependency (`peerOptional @testing-library/react-native >= 14.0.0`), and `@testing-library/react-native@14.1.1` declares `peerOptional jest >= 29.0.0`. When `@testing-library/react-native` is present in `node_modules/`, npm's tree solver resolves those optional peer edges from `expo-router` onto RNTL and `jest`, causing `npm ls --omit=dev --all` and `npm audit --omit=dev` to include those dev/test packages in their traversal even though Metro/EAS never bundle test packages into the production APK.
 
 ### Maintenance & Install-Scripts Audit
-- **Install scripts (`package-lock.json` `hasInstallScript`):** Only **`node_modules/@parcel/watcher`** (`@parcel/watcher@2.6.0`, dev/Metro file-watching utility pulled transitively by `@expo/metro-runtime`) defines an install script. Zero runtime mobile libraries execute `postinstall` or `preinstall` scripts.
-- **Unmaintained packages (2+ years):** **0 found.** Checked `npm view <pkg> time.modified` across all 30 runtime `dependencies` and 7 `devDependencies`; every package has published updates in 2025–2026 (oldest: `@expo-google-fonts/nunito`, September 2025).
+- **Install scripts (`package-lock.json` `hasInstallScript`):** Across all **8** Phase 5 package additions, `hasInstallScript` is **`false` (`0` new install scripts)**. Overall, only **`node_modules/@parcel/watcher`** (`@parcel/watcher@2.6.0`, dev/Metro file-watching utility pulled transitively by `@expo/metro-runtime`) defines an install script. Zero runtime mobile libraries execute `postinstall` or `preinstall` scripts.
+- **Unmaintained packages (2+ years):** **0** in runtime `dependencies` (all 30 updated 2025–2026). In the new transitive Jest test tree, `redent@3.0.0` (June 2022) and `min-indent@1.0.1` (June 2022) are stable zero-IO string utilities >2 years since last publish (dev/test-only).
 
 ---
 
@@ -93,12 +113,13 @@ Searched `src/`, `client-crypto/`, `client-sdk/`, and `server/src/` for `fetch`,
 
 ---
 
-## 7. Root Production Advisories (`npm audit --omit=dev`)
+## 7. Root Production & `omit=dev` Advisories (`npm audit --omit=dev`)
 
 | Advisory / Package | Severity | Chain | Reachable at Runtime? | Safe Upgrade Path |
-| :--- | :--- | :--- | :--- | :--- |
-| `css-what` `2.0.0 - 8.0.0` (3 advisories: GHSA-4x64-245j-54h4, GHSA-2xp8-p559-r942, GHSA-9j36-46c5-8qff) | Moderate | `css-what` -> `css-select` -> `react-native-svg` | **No** in practice (parses only Flowly's bundled JSX `<Svg>` styles, never untrusted external CSS/SVG selectors). | Do **not** run `--force` (would downgrade `react-native-svg` to `10.0.0`, breaking SDK 58). Monitor Expo SDK / `react-native-svg` upstream patch updating `css-select` / `css-what`. |
-| `minimatch` `7.0.0 - 11.0.7` (3 advisories: GHSA-g3hv-75wg-m249, GHSA-c859-jr93-m5j4) | Moderate | `minimatch` -> `@expo/fingerprint` -> `expo` | **No** (CLI/EAS build-time fingerprinting only; never bundled into device app). | Do **not** run `--force` (would downgrade `expo` to `52.0.49`). Monitor Expo SDK patch updating `@expo/fingerprint`. |
+| :--- | :---: | :--- | :--- | :--- |
+| `css-what` `2.0.0 - 8.0.0` (3 advisories: GHSA-4x64-245j-54h4, GHSA-2xp8-p559-r942, GHSA-9j36-46c5-8qff -> `css-what`, `css-select`, `react-native-svg`) | Moderate | `css-what` -> `css-select` -> `react-native-svg` | **No** in practice (parses only Flowly's bundled JSX `<Svg>` styles, never untrusted external CSS/SVG selectors). | Do **not** run `--force` (would downgrade `react-native-svg` to `10.0.0`, breaking SDK 58). Monitor Expo SDK / `react-native-svg` upstream patch updating `css-select` / `css-what`. |
+| `minimatch` `7.0.0 - 11.0.7` (2 advisories: GHSA-g3hv-75wg-m249, GHSA-c859-jr93-m5j4 -> `minimatch`, `@expo/fingerprint`, `expo`) | Moderate | `minimatch` -> `@expo/fingerprint` -> `expo` | **No** (CLI/EAS build-time fingerprinting only; never bundled into device app). | Do **not** run `--force` (would downgrade `expo` to `52.0.49`). Monitor Expo SDK patch updating `@expo/fingerprint`. |
+| `glob` `<= 14.0.5` & `minimatch` (17 new entries under `--omit=dev` in Phase 5: `glob`, `test-exclude`, `babel-plugin-istanbul`, `babel-jest`, `jest`, `jest-cli`, `jest-config`, `jest-runner`, `jest-runtime`, `jest-circus`, `jest-snapshot`, `jest-resolve-dependencies`, `@jest/*`) | Moderate | `expo-router` (`peerOptional`) -> `@testing-library/react-native` (`peerOptional`) -> `jest` -> `glob` / `test-exclude` | **No** (Jest test runner dev-tree only; surfaced under `--omit=dev` solely because `expo-router@58.1.0` declares optional peer dependency on RNTL). | Update `jest` when `glob > 14.0.5` is supported upstream; zero runtime exposure on Android. |
 
 ---
 
@@ -114,7 +135,7 @@ Searched `src/`, `client-crypto/`, `client-sdk/`, and `server/src/` for `fetch`,
 | `expo-audio`, `expo-asset`, `expo-haptics` | Offline relaxation WAV playback & light haptics | Local audio asset only (`recordAudioAndroid: false`) | **Keep** |
 | `expo-file-system`, `expo-sharing` | User-initiated local JSON export via OS share sheet | User-initiated export file | **Keep** |
 | `react-dom`, `@react-navigation/bottom-tabs`, `@react-navigation/native` | Unused web / redundant navigation deps | N/A | **Removed** (Phase 4) |
-| `eslint-config-expo`, `@types/node` (moved from runtime `dependencies`) | Dev lint & type defs | N/A | **Keep in `devDependencies` only** |
+| `eslint-config-expo`, `@types/node`, `@testing-library/react-native`, `test-renderer` (+ transitives), local `scripts/eslint-rn-a11y.cjs` | Dev lint, type defs & React Native accessibility test tooling (`eslint-plugin-react-native-a11y` rejected due to ESLint <= 8 peer range) | None at runtime (Jest/ESLint dev tooling only) | **Keep in `devDependencies` / local scripts only** |
 | Optional Sync Backend (`fastify` + PostgreSQL + Redis hosted at `[HOSTING_PROVIDER_AND_REGION]`) | Optional cross-device encrypted backup | Email, HKDF auth verifier, device label, HMAC IP hash, opaque ciphertexts (only on opt-in) | **Keep** (strictly opt-in) |
 | Have I Been Pwned API (`api.pwnedpasswords.com`, server `HIBP_ENABLED`) | Optional breached-password prefix check | 5-hex SHA-1 prefix of client auth secret (default `false`) | **Keep** (documented; default off) |
 | Security Alert Webhook (`ALERT_WEBHOOK_URL`) | Optional operator security alerts | Non-sensitive `{ type, userId, ipHash }` (default unset) | **Keep** (documented; default unset) |

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialIcons } from '@expo/vector-icons';
@@ -49,6 +49,7 @@ export default function HomeScreen() {
   const showToast = useFlowlyStore((s) => s.showToast);
 
   const [sheetOpen, setSheetOpen] = useState(false);
+  const flowTriggerRef = useRef<any>(null);
 
   const todayParsed = parseCalendarDate(today);
   const todayLabel = todayParsed ? format(todayParsed, 'MMM d') : today;
@@ -124,12 +125,17 @@ export default function HomeScreen() {
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
-      <TopBar accentColor={accent.accentDeep} />
-
-      <ScrollView
-        contentContainerStyle={styles.scroll}
-        showsVerticalScrollIndicator={false}
+      <View
+        style={{ flex: 1 }}
+        importantForAccessibility={sheetOpen ? 'no-hide-descendants' : 'auto'}
+        accessibilityElementsHidden={sheetOpen}
       >
+        <TopBar accentColor={accent.accentDeep} />
+
+        <ScrollView
+          contentContainerStyle={styles.scroll}
+          showsVerticalScrollIndicator={false}
+        >
         {inAppPeriodReminder && (
           <View
             style={styles.inAppBanner}
@@ -287,6 +293,7 @@ export default function HomeScreen() {
           </Text>
           <View style={styles.quickLogRow}>
             <FocusablePressable
+              ref={flowTriggerRef}
               accessibilityRole="button"
               accessibilityLabel={`Quick log flow${todayLog?.flow ? `, currently ${todayLog.flow}` : ''}`}
               onPress={() => setSheetOpen(true)}
@@ -406,12 +413,14 @@ export default function HomeScreen() {
         </View>
 
         <MedicalDisclaimerBanner />
-      </ScrollView>
+        </ScrollView>
+      </View>
 
       <DayLogBottomSheet
         visible={sheetOpen}
         dateStr={today}
         onClose={() => setSheetOpen(false)}
+        returnFocusRef={flowTriggerRef}
       />
     </SafeAreaView>
   );

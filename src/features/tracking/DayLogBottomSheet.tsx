@@ -33,6 +33,7 @@ interface DayLogBottomSheetProps {
   visible: boolean;
   dateStr: string;
   onClose: () => void;
+  returnFocusRef?: React.RefObject<any>;
 }
 
 const FLOW_OPTIONS: FlowLevel[] = ['Light', 'Medium', 'Heavy'];
@@ -48,9 +49,11 @@ const MOOD_OPTIONS: { id: MoodId; emoji: string; label: string }[] = [
 function DayLogSheetBody({
   dateStr,
   onClose,
+  focusTitleRef,
 }: {
   dateStr: string;
   onClose: () => void;
+  focusTitleRef: React.RefObject<any>;
 }) {
   const periods = useFlowlyStore((s) => s.periods);
   const prediction = useFlowlyStore((s) => s.prediction);
@@ -65,7 +68,6 @@ function DayLogSheetBody({
 
   const [notesDraft, setNotesDraft] = useState(log?.notes ?? '');
   const [notesFocused, setNotesFocused] = useState(false);
-  const focusTitleRef = useModalFocus(true);
 
   const parsed = parseCalendarDate(dateStr);
   const formattedDate = parsed ? format(parsed, 'MMMM d') : dateStr;
@@ -354,8 +356,11 @@ export function DayLogBottomSheet({
   visible,
   dateStr,
   onClose,
+  returnFocusRef,
 }: DayLogBottomSheetProps) {
   const reducedMotion = useReducedMotion();
+  const focusTitleRef = useModalFocus(visible, returnFocusRef);
+
   return (
     <Modal
       visible={visible}
@@ -364,7 +369,12 @@ export function DayLogBottomSheet({
       onRequestClose={onClose}
     >
       {visible ? (
-        <DayLogSheetBody key={dateStr} dateStr={dateStr} onClose={onClose} />
+        <DayLogSheetBody
+          key={dateStr}
+          dateStr={dateStr}
+          onClose={onClose}
+          focusTitleRef={focusTitleRef}
+        />
       ) : null}
     </Modal>
   );

@@ -15,6 +15,7 @@ import { palette, radii, shadows, spacing, typography } from '../../theme/tokens
 interface BreathingExerciseModalProps {
   visible: boolean;
   onClose: () => void;
+  returnFocusRef?: React.RefObject<any>;
 }
 
 type BreathStep = 'Inhale' | 'Hold' | 'Exhale';
@@ -30,9 +31,10 @@ const TOTAL_DURATION_SECONDS = 300; // 5 min guided session
 export function BreathingExerciseModal({
   visible,
   onClose,
+  returnFocusRef,
 }: BreathingExerciseModalProps) {
   const reducedMotion = useReducedMotion();
-  const focusTitleRef = useModalFocus(visible);
+  const focusTitleRef = useModalFocus(visible, returnFocusRef);
   const [running, setRunning] = useState(false);
   const [secondsRemaining, setSecondsRemaining] = useState(TOTAL_DURATION_SECONDS);
   const [step, setStep] = useState<BreathStep>('Inhale');

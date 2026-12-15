@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Modal,
   Pressable,
@@ -52,10 +52,20 @@ export default function PrivacySettingsScreen() {
   const [focusedField, setFocusedField] = useState<string | null>(null);
   const [cloudBusy, setCloudBusy] = useState(false);
 
-  const withdrawCoreTitleRef = useModalFocus(withdrawCoreOpen);
-  const confirmLocalTitleRef = useModalFocus(confirmLocalDeleteOpen);
-  const withdrawSyncTitleRef = useModalFocus(withdrawSyncOpen);
-  const deleteCloudTitleRef = useModalFocus(deleteCloudFormOpen);
+  const coreSwitchRef = useRef<any>(null);
+  const syncSwitchRef = useRef<any>(null);
+  const cloudDeleteBtnRef = useRef<any>(null);
+  const cloudDeleteSourceRef = useRef<any>(null);
+
+  const withdrawCoreTitleRef = useModalFocus(withdrawCoreOpen, coreSwitchRef);
+  const confirmLocalTitleRef = useModalFocus(confirmLocalDeleteOpen, coreSwitchRef);
+  const withdrawSyncTitleRef = useModalFocus(withdrawSyncOpen, syncSwitchRef);
+  const deleteCloudTitleRef = useModalFocus(deleteCloudFormOpen, cloudDeleteSourceRef);
+  const anyModalOpen =
+    withdrawCoreOpen ||
+    confirmLocalDeleteOpen ||
+    withdrawSyncOpen ||
+    deleteCloudFormOpen;
 
   useEffect(() => {
     return syncClient.subscribe((snap) => setSyncStatus(snap));
@@ -127,12 +137,17 @@ export default function PrivacySettingsScreen() {
 
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
-      <TopBar mode="back" title="Privacy & Consent" />
-
-      <ScrollView
-        contentContainerStyle={styles.scroll}
-        showsVerticalScrollIndicator={false}
+      <View
+        style={{ flex: 1 }}
+        importantForAccessibility={anyModalOpen ? 'no-hide-descendants' : 'auto'}
+        accessibilityElementsHidden={anyModalOpen}
       >
+        <TopBar mode="back" title="Privacy & Consent" />
+
+        <ScrollView
+          contentContainerStyle={styles.scroll}
+          showsVerticalScrollIndicator={false}
+        >
         {/* Local Encryption Status */}
         <View style={styles.sageCard}>
           <View style={styles.row}>
@@ -189,9 +204,13 @@ export default function PrivacySettingsScreen() {
                 Cloud sync consent is off and this device is signed out, but encrypted records uploaded previously remain on the sync server until you delete your cloud account.
               </Text>
               <FocusablePressable
+                ref={cloudDeleteBtnRef}
                 accessibilityRole="button"
                 accessibilityLabel="Delete my cloud data now"
-                onPress={() => setDeleteCloudFormOpen(true)}
+                onPress={() => {
+                  cloudDeleteSourceRef.current = cloudDeleteBtnRef.current;
+                  setDeleteCloudFormOpen(true);
+                }}
                 style={styles.inlineDangerBtn}
               >
                 <Text
@@ -265,6 +284,7 @@ export default function PrivacySettingsScreen() {
               </Text>
             </View>
             <RoseSwitch
+              ref={coreSwitchRef}
               value={Boolean(consent?.coreProcessingAccepted)}
               accessibilityLabel="Toggle consent for local cycle data processing"
               onValueChange={(next) => {
@@ -337,6 +357,7 @@ export default function PrivacySettingsScreen() {
               </Text>
             </View>
             <RoseSwitch
+              ref={syncSwitchRef}
               value={Boolean(consent?.syncAccepted)}
               accessibilityLabel="Toggle consent for optional encrypted cloud sync"
               onValueChange={handleToggleSync}
@@ -347,7 +368,10 @@ export default function PrivacySettingsScreen() {
             <FocusablePressable
               accessibilityRole="button"
               accessibilityLabel="Delete my cloud data now"
-              onPress={() => setDeleteCloudFormOpen(true)}
+              onPress={() => {
+                cloudDeleteSourceRef.current = syncSwitchRef.current;
+                setDeleteCloudFormOpen(true);
+              }}
               style={styles.inlineDangerBtn}
             >
               <Text
@@ -424,7 +448,8 @@ export default function PrivacySettingsScreen() {
             </FocusablePressable>
           </View>
         </View>
-      </ScrollView>
+        </ScrollView>
+      </View>
 
       {/* Withdraw Core Processing Modal */}
       <Modal
@@ -773,7 +798,7 @@ export default function PrivacySettingsScreen() {
                     selectionColor={palette.rose}
                     cursorColor={palette.primary}
                     secureTextEntry={!showDeletePassword}
-                    autoComplete="password"
+                    autoComplete="current-password"
                     textContentType="password"
                     accessibilityLabel="Login password"
                     style={[
@@ -818,7 +843,12 @@ export default function PrivacySettingsScreen() {
                   placeholderTextColor={palette.mutedText}
                   selectionColor={palette.rose}
                   cursorColor={palette.primary}
-                  autoCapitalize="characters"
+                  autoComplete="off"
+                  importantForAutofill="no"
+                  textContentType="none"
+                  autoCorrect={false}
+                  autoCapitalize="none"
+                  spellCheck={false}
                   accessibilityLabel="Confirmation, type DELETE in capital letters"
                   style={[
                     styles.input,

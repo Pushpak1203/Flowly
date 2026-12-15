@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Modal,
   Pressable,
@@ -50,7 +50,10 @@ export default function ReliefScreen() {
   const [breathingOpen, setBreathingOpen] = useState(false);
   const [activePractice, setActivePractice] = useState<ReliefPractice | null>(null);
   const [doctorModalOpen, setDoctorModalOpen] = useState(false);
-  const doctorModalTitleRef = useModalFocus(doctorModalOpen);
+  const practiceTriggerRef = useRef<any>(null);
+  const doctorBannerRef = useRef<any>(null);
+  const doctorModalTitleRef = useModalFocus(doctorModalOpen, doctorBannerRef);
+  const anyOverlayOpen = breathingOpen || Boolean(activePractice) || doctorModalOpen;
 
   const player = useAudioPlayer(AUDIO_SOURCE);
   const audioStatus = useAudioPlayerStatus(player);
@@ -91,12 +94,17 @@ export default function ReliefScreen() {
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
-      <TopBar centered accentColor={accent.accentDeep} />
-
-      <ScrollView
-        contentContainerStyle={styles.scroll}
-        showsVerticalScrollIndicator={false}
+      <View
+        style={{ flex: 1 }}
+        importantForAccessibility={anyOverlayOpen ? 'no-hide-descendants' : 'auto'}
+        accessibilityElementsHidden={anyOverlayOpen}
       >
+        <TopBar centered accentColor={accent.accentDeep} />
+
+        <ScrollView
+          contentContainerStyle={styles.scroll}
+          showsVerticalScrollIndicator={false}
+        >
         {/* Warm Calming Header */}
         <View style={styles.headerBlock}>
           <View style={[styles.dayBadge, { backgroundColor: accent.tint }]}>
@@ -174,6 +182,13 @@ export default function ReliefScreen() {
           {rankedPractices.map((item) => (
             <FocusablePressable
               key={item.id}
+              ref={(node: any) => {
+                if (item.category === 'breathing' && breathingOpen) {
+                  practiceTriggerRef.current = node;
+                } else if (activePractice?.id === item.id) {
+                  practiceTriggerRef.current = node;
+                }
+              }}
               accessibilityRole="button"
               accessibilityLabel={`${item.title}, ${item.durationLabel}, ${item.tagLabel}`}
               onPress={() => {
@@ -291,6 +306,7 @@ export default function ReliefScreen() {
 
         {/* Caring Medical Banner (Static Red-Flag Guidance) */}
         <FocusablePressable
+          ref={doctorBannerRef}
           accessibilityRole="button"
           accessibilityLabel="When to see a doctor for period pain"
           onPress={() => setDoctorModalOpen(true)}
@@ -327,16 +343,19 @@ export default function ReliefScreen() {
         </FocusablePressable>
 
         <MedicalDisclaimerBanner />
-      </ScrollView>
+        </ScrollView>
+      </View>
 
       <BreathingExerciseModal
         visible={breathingOpen}
         onClose={() => setBreathingOpen(false)}
+        returnFocusRef={practiceTriggerRef}
       />
 
       <PracticeDetailModal
         practice={activePractice}
         onClose={() => setActivePractice(null)}
+        returnFocusRef={practiceTriggerRef}
       />
 
       <Modal

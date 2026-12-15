@@ -2,8 +2,8 @@ import { useEffect, useRef } from 'react';
 import { AccessibilityInfo, findNodeHandle, Platform } from 'react-native';
 
 /**
- * Moves screen-reader accessibility focus into a modal heading/close button on open
- * and attempts to restore focus to the trigger ref on close.
+ * Moves screen-reader accessibility focus into a modal heading on open
+ * and restores focus to the trigger element when the modal closes.
  */
 export function useModalFocus(
   visible: boolean,
@@ -24,7 +24,7 @@ export function useModalFocus(
             }
           }
         } catch {
-          // Safe no-op in tests or environments without native node handles
+          // Safe no-op in non-native environments
         }
       }, 150);
       return () => clearTimeout(timer);
@@ -41,7 +41,7 @@ export function useModalFocus(
             }
           }
         } catch {
-          // Safe no-op
+          // Safe no-op in non-native environments
         }
       }, 150);
       return () => clearTimeout(timer);

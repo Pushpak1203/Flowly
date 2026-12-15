@@ -13,6 +13,24 @@ function getJsxAttr(openingElement, attrName) {
   );
 }
 
+function hasValidAttr(openingElement, attrName) {
+  const attr = getJsxAttr(openingElement, attrName);
+  if (!attr || !attr.value) return false;
+  if (attr.value.type === 'Literal') {
+    return String(attr.value.value || '').trim().length > 0;
+  }
+  if (attr.value.type === 'JSXExpressionContainer') {
+    const expr = attr.value.expression;
+    if (!expr) return false;
+    if (expr.type === 'Identifier' && expr.name === 'undefined') return false;
+    if (expr.type === 'Literal') {
+      return String(expr.value || '').trim().length > 0;
+    }
+    return true;
+  }
+  return true;
+}
+
 function getElementName(openingElement) {
   if (!openingElement || !openingElement.name) return '';
   if (openingElement.name.type === 'JSXIdentifier') {
@@ -20,6 +38,16 @@ function getElementName(openingElement) {
   }
   return '';
 }
+
+const PRESSABLE_ELEMENTS = new Set([
+  'Pressable',
+  'FocusablePressable',
+  'TouchableOpacity',
+  'TouchableHighlight',
+  'TouchableWithoutFeedback',
+]);
+
+const SWITCH_ELEMENTS = new Set(['RoseSwitch', 'Switch']);
 
 module.exports = {
   meta: {
@@ -60,7 +88,8 @@ module.exports = {
       meta: {
         type: 'problem',
         docs: {
-          description: 'Interactive Pressable/FocusablePressable/TextInput elements must define accessibilityRole and accessibilityLabel (unless purely backdrop)',
+          description:
+            'Interactive Pressable/Touchable elements must define accessibilityRole and accessibilityLabel; switches must define accessibilityLabel',
         },
         schema: [],
       },
@@ -68,12 +97,19 @@ module.exports = {
         return {
           JSXOpeningElement(node) {
             const name = getElementName(node);
-            if (name !== 'Pressable' && name !== 'FocusablePressable') return;
+            if (SWITCH_ELEMENTS.has(name)) {
+              if (!hasValidAttr(node, 'accessibilityLabel')) {
+                context.report({
+                  node,
+                  message: `${name} must specify accessibilityLabel.`,
+                });
+              }
+              return;
+            }
+            if (!PRESSABLE_ELEMENTS.has(name)) return;
             const onPressAttr = getJsxAttr(node, 'onPress');
             if (!onPressAttr) return;
-            const roleAttr = getJsxAttr(node, 'accessibilityRole');
-            const labelAttr = getJsxAttr(node, 'accessibilityLabel');
-            if (!roleAttr || !labelAttr) {
+            if (!hasValidAttr(node, 'accessibilityRole') || !hasValidAttr(node, 'accessibilityLabel')) {
               context.report({
                 node,
                 message: `${name} with onPress must specify both accessibilityRole and accessibilityLabel.`,

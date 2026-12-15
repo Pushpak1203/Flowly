@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Linking, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialIcons } from '@expo/vector-icons';
@@ -54,7 +54,8 @@ export default function MoodScreen() {
   const selectedMood = dailyLogs[today]?.mood ?? null;
   const [affirmationIdx, setAffirmationIdx] = useState(0);
   const [helplineOpen, setHelplineOpen] = useState(false);
-  const helplineModalTitleRef = useModalFocus(helplineOpen);
+  const supportCardRef = useRef<any>(null);
+  const helplineModalTitleRef = useModalFocus(helplineOpen, supportCardRef);
 
   // 2-minute grounding exercise state
   const [groundingActive, setGroundingActive] = useState(false);
@@ -113,12 +114,17 @@ export default function MoodScreen() {
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
-      <TopBar centered accentColor={accent.accentDeep} />
-
-      <ScrollView
-        contentContainerStyle={styles.scroll}
-        showsVerticalScrollIndicator={false}
+      <View
+        style={{ flex: 1 }}
+        importantForAccessibility={helplineOpen ? 'no-hide-descendants' : 'auto'}
+        accessibilityElementsHidden={helplineOpen}
       >
+        <TopBar centered accentColor={accent.accentDeep} />
+
+        <ScrollView
+          contentContainerStyle={styles.scroll}
+          showsVerticalScrollIndicator={false}
+        >
         {/* Page Greeting */}
         <View style={styles.greeting}>
           <Text style={[styles.eyebrow, { fontFamily: typography.fontFamily.semiBold }]}>
@@ -406,6 +412,7 @@ export default function MoodScreen() {
 
         {/* Static Non-Triggered Mental Health Support Link */}
         <FocusablePressable
+          ref={supportCardRef}
           accessibilityRole="button"
           accessibilityLabel="If you are struggling, view India national mental health helpline numbers"
           onPress={() => setHelplineOpen(true)}
@@ -434,7 +441,8 @@ export default function MoodScreen() {
         </FocusablePressable>
 
         <MedicalDisclaimerBanner />
-      </ScrollView>
+        </ScrollView>
+      </View>
 
       <Modal
         visible={helplineOpen}

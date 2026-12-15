@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import {
   Modal,
   Pressable,
@@ -26,7 +26,8 @@ export default function RecoveryScreen() {
   const [retrying, setRetrying] = useState(false);
   const [confirmEraseOpen, setConfirmEraseOpen] = useState(false);
   const [erasing, setErasing] = useState(false);
-  const modalTitleRef = useModalFocus(confirmEraseOpen);
+  const eraseTriggerRef = useRef<any>(null);
+  const modalTitleRef = useModalFocus(confirmEraseOpen, eraseTriggerRef);
 
   const handleTryAgain = async () => {
     if (retrying) return;
@@ -65,10 +66,15 @@ export default function RecoveryScreen() {
 
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
-      <ScrollView
-        contentContainerStyle={styles.scroll}
-        showsVerticalScrollIndicator={false}
+      <View
+        style={{ flex: 1 }}
+        importantForAccessibility={confirmEraseOpen ? 'no-hide-descendants' : 'auto'}
+        accessibilityElementsHidden={confirmEraseOpen}
       >
+        <ScrollView
+          contentContainerStyle={styles.scroll}
+          showsVerticalScrollIndicator={false}
+        >
         <View style={styles.card}>
           <View
             style={styles.iconCircle}
@@ -108,6 +114,7 @@ export default function RecoveryScreen() {
             </FocusablePressable>
 
             <FocusablePressable
+              ref={eraseTriggerRef}
               accessibilityRole="button"
               accessibilityLabel="Erase unreadable data and start fresh"
               onPress={() => setConfirmEraseOpen(true)}
@@ -122,7 +129,8 @@ export default function RecoveryScreen() {
             </FocusablePressable>
           </View>
         </View>
-      </ScrollView>
+        </ScrollView>
+      </View>
 
       <Modal
         visible={confirmEraseOpen}

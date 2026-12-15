@@ -11,6 +11,7 @@ interface RoseTimePickerModalProps {
   minute: number; // 0-59
   onConfirm: (hour: number, minute: number) => void;
   onClose: () => void;
+  returnFocusRef?: React.RefObject<any>;
 }
 
 const PRESET_TIMES: { label: string; hour: number; minute: number }[] = [
@@ -35,10 +36,11 @@ export function RoseTimePickerModal({
   minute,
   onConfirm,
   onClose,
+  returnFocusRef,
 }: RoseTimePickerModalProps) {
   const [draftHour, setDraftHour] = useState(hour);
   const [draftMinute, setDraftMinute] = useState(minute);
-  const focusTitleRef = useModalFocus(visible);
+  const focusTitleRef = useModalFocus(visible, returnFocusRef);
 
   const adjustHour = (delta: number) => {
     setDraftHour((h) => (h + delta + 24) % 24);
