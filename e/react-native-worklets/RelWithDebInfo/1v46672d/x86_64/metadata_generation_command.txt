@@ -1,0 +1,29 @@
+                        -HC:\Users\pushp\Desktop\Flowly\node_modules\react-native-worklets\android
+-DCMAKE_SYSTEM_NAME=Android
+-DCMAKE_EXPORT_COMPILE_COMMANDS=ON
+-DCMAKE_SYSTEM_VERSION=24
+-DANDROID_PLATFORM=android-24
+-DANDROID_ABI=x86_64
+-DCMAKE_ANDROID_ARCH_ABI=x86_64
+-DANDROID_NDK=C:\Users\pushp\AppData\Local\Android\Sdk\ndk\27.1.12297006
+-DCMAKE_ANDROID_NDK=C:\Users\pushp\AppData\Local\Android\Sdk\ndk\27.1.12297006
+-DCMAKE_TOOLCHAIN_FILE=C:\Users\pushp\AppData\Local\Android\Sdk\ndk\27.1.12297006\build\cmake\android.toolchain.cmake
+-DCMAKE_MAKE_PROGRAM=C:\Users\pushp\AppData\Local\Android\Sdk\cmake\3.22.1\bin\ninja.exe
+-DCMAKE_LIBRARY_OUTPUT_DIRECTORY=C:\Users\pushp\Desktop\Flowly\node_modules\react-native-worklets\android\build\intermediates\cxx\RelWithDebInfo\1v46672d\obj\x86_64
+-DCMAKE_RUNTIME_OUTPUT_DIRECTORY=C:\Users\pushp\Desktop\Flowly\node_modules\react-native-worklets\android\build\intermediates\cxx\RelWithDebInfo\1v46672d\obj\x86_64
+-DCMAKE_BUILD_TYPE=RelWithDebInfo
+-DCMAKE_FIND_ROOT_PATH=C:\Users\pushp\Desktop\Flowly\e\react-native-worklets\RelWithDebInfo\1v46672d\prefab\x86_64\prefab
+-BC:\Users\pushp\Desktop\Flowly\e\react-native-worklets\RelWithDebInfo\1v46672d\x86_64
+-GNinja
+-DCMAKE_OBJECT_PATH_MAX=1024
+-DANDROID_STL=c++_shared
+-DANDROID_TOOLCHAIN=clang
+-DREACT_NATIVE_DIR=C:/Users/pushp/Desktop/Flowly/node_modules/react-native
+-DIS_REANIMATED_EXAMPLE_APP=false
+-DWORKLETS_PROFILING=false
+-DWORKLETS_VERSION=0.13.0
+-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON
+-DWORKLETS_FEATURE_FLAGS=[RUNTIME_TEST_FLAG:false][ENABLE_CROSS_RUNTIME_STACK_TRACES:true][IOS_DYNAMIC_FRAMERATE_ENABLED:true]
+-DHERMES_V1_ENABLED=true
+                        Build command args: []
+                        Version: 2

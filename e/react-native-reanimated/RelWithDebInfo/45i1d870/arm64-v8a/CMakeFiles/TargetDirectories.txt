@@ -1,0 +1,3 @@
+C:/Users/pushp/Desktop/Flowly/e/react-native-reanimated/RelWithDebInfo/45i1d870/arm64-v8a/CMakeFiles/reanimated.dir
+C:/Users/pushp/Desktop/Flowly/e/react-native-reanimated/RelWithDebInfo/45i1d870/arm64-v8a/CMakeFiles/edit_cache.dir
+C:/Users/pushp/Desktop/Flowly/e/react-native-reanimated/RelWithDebInfo/45i1d870/arm64-v8a/CMakeFiles/rebuild_cache.dir

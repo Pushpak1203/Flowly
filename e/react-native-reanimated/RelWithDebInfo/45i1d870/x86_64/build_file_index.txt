@@ -1,0 +1,1 @@
+C:\Users\pushp\Desktop\Flowly\node_modules\react-native-reanimated\android\CMakeLists.txt

@@ -1,0 +1,44 @@
+{
+  "buildFiles": [
+    "C:\\Users\\pushp\\Desktop\\Flowly\\node_modules\\react-native-worklets\\android\\CMakeLists.txt"
+  ],
+  "cleanCommandsComponents": [
+    [
+      "C:\\Users\\pushp\\AppData\\Local\\Android\\Sdk\\cmake\\3.22.1\\bin\\ninja.exe",
+      "-C",
+      "C:\\Users\\pushp\\Desktop\\Flowly\\e\\react-native-worklets\\RelWithDebInfo\\1v46672d\\arm64-v8a",
+      "clean"
+    ]
+  ],
+  "buildTargetsCommandComponents": [
+    "C:\\Users\\pushp\\AppData\\Local\\Android\\Sdk\\cmake\\3.22.1\\bin\\ninja.exe",
+    "-C",
+    "C:\\Users\\pushp\\Desktop\\Flowly\\e\\react-native-worklets\\RelWithDebInfo\\1v46672d\\arm64-v8a",
+    "{LIST_OF_TARGETS_TO_BUILD}"
+  ],
+  "libraries": {
+    "worklets::@6890427a1f51a3e7e1df": {
+      "toolchain": "toolchain",
+      "abi": "arm64-v8a",
+      "artifactName": "worklets",
+      "output": "C:\\Users\\pushp\\Desktop\\Flowly\\node_modules\\react-native-worklets\\android\\build\\intermediates\\cxx\\RelWithDebInfo\\1v46672d\\obj\\arm64-v8a\\libworklets.so",
+      "runtimeFiles": [
+        "C:\\Users\\pushp\\.gradle\\caches\\9.4.1\\transforms\\99830a43772107665e63e09e536d7690\\transformed\\react-android-0.88.2-release\\prefab\\modules\\reactnative\\libs\\android.arm64-v8a\\libreactnative.so",
+        "C:\\Users\\pushp\\.gradle\\caches\\9.4.1\\transforms\\99830a43772107665e63e09e536d7690\\transformed\\react-android-0.88.2-release\\prefab\\modules\\jsi\\libs\\android.arm64-v8a\\libjsi.so",
+        "C:\\Users\\pushp\\.gradle\\caches\\9.4.1\\transforms\\b824fe7f39af56dedc55d130e4b093ac\\transformed\\fbjni-0.7.0\\prefab\\modules\\fbjni\\libs\\android.arm64-v8a\\libfbjni.so",
+        "C:\\Users\\pushp\\.gradle\\caches\\9.4.1\\transforms\\30605e8241fd50bec09def82eb685929\\transformed\\hermes-android-260318099.0.5-release\\prefab\\modules\\hermesvm\\libs\\android.arm64-v8a\\libhermesvm.so"
+      ]
+    }
+  },
+  "toolchains": {
+    "toolchain": {
+      "cCompilerExecutable": "C:\\Users\\pushp\\AppData\\Local\\Android\\Sdk\\ndk\\27.1.12297006\\toolchains\\llvm\\prebuilt\\windows-x86_64\\bin\\clang.exe",
+      "cppCompilerExecutable": "C:\\Users\\pushp\\AppData\\Local\\Android\\Sdk\\ndk\\27.1.12297006\\toolchains\\llvm\\prebuilt\\windows-x86_64\\bin\\clang++.exe"
+    }
+  },
+  "cFileExtensions": [],
+  "cppFileExtensions": [
+    "cxx",
+    "cpp"
+  ]
+}
