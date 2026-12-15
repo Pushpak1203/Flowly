@@ -326,3 +326,39 @@ Full register documented in [THIRD_PARTY_REGISTER.md](./THIRD_PARTY_REGISTER.md)
 3. **Android Permissions Minimized (`app.json`):** Inspected `npx expo config --type introspect --json`; added `android.blockedPermissions` for `READ_EXTERNAL_STORAGE` and `WRITE_EXTERNAL_STORAGE` (`tools:node="remove"` verified), kept `recordAudioAndroid: false`, confirmed `expo-updates` is absent (`ENABLED="false"` in CNG), and documented every kept permission (`INTERNET`, `POST_NOTIFICATIONS`, `VIBRATE`, `MODIFY_AUDIO_SETTINGS`, `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_MEDIA_PLAYBACK`) in `legal/privacy-policy.md` and `legal/play-data-safety-draft.md`.
 4. **Secrets & `.gitignore`:** Scanned working tree and git history (zero leaked credentials/keys/env files); strengthened `.gitignore` to ignore `.env` and `.env.*` while preserving `!.env.example`.
 5. **Advisories:** Server `npm audit --omit=dev` = **0 vulnerabilities** (`7` dev-only advisories in `vitest`/`tinypool`/`glob`/`minimatch`). Root `npm audit --omit=dev` = **6 moderate advisories** (`css-what` via `react-native-svg` CSS parsing of local JSX SVGs; `minimatch` via `@expo/fingerprint` CLI/build fingerprinting tool — neither reachable via untrusted runtime input; documented safe upgrade paths without `--force`).
+
+---
+
+## Phase 5 Implementation Record (Accessibility & WCAG 2.2 AA Contrast Audit)
+
+### 1. Verification Boundary (Automated vs. Manual)
+> Automated checks cannot prove end-to-end accessibility compliance. Do not claim `"WCAG AA compliant"` anywhere. `"Designed to meet WCAG 2.2 AA"` is logged in [CLAIMS_REGISTER.md](./CLAIMS_REGISTER.md) as **unverified** until the user completes the physical-device test script in [ACCESSIBILITY_CHECKLIST.md](./ACCESSIBILITY_CHECKLIST.md).
+
+- **Verified by script / automated tests:**
+  - `node scripts/contrast-audit.mjs --strict` and `src/lib/__tests__/contrastAudit.test.ts`: **44 / 44** real foreground/background, UI icon, SVG ring/chart, border, focus-ring, pressed, selected, and error color pairings pass WCAG 2.2 AA (`>= 4.5:1` text, `>= 3.0:1` UI/SVG/borders/focus indicators) inside the warm rose/coral/peach/blush/sage/gold palette (zero blue/purple, `paletteAudit.test.ts`), and **0 hard-coded colors** remain outside `src/theme/tokens.ts`.
+  - `src/lib/__tests__/accessibilityAudit.test.tsx` (`@testing-library/react-native`): verifies every screen and component contains zero `allowFontScaling={false}`, all interactive `Pressable`/`FocusablePressable`/`Switch` elements have `accessibilityRole` + label/text, decorative SVG illustrations are hidden (`accessible={false}` + `importantForAccessibility="no-hide-descendants"`), `CycleRing` exposes one summary `image` label respecting `showFertileWindow`, `RoseSlider` exposes `48x48dp` single-pointer `−`/`+` steppers outside the `adjustable` track, `ToastBanner` calls `AccessibilityInfo.announceForAccessibility`, `MoodScreen` helpline buttons announce both the number and `"Opens phone dialer."`, `ConsentScreen` exposes `disabled` state when required consent is off, and screen/section headings carry `accessibilityRole="header"`.
+  - `npx expo lint` with custom ESLint 9 flat-config rules (`scripts/eslint-rn-a11y.cjs`): blocks `allowFontScaling={false}` and interactive pressables missing `accessibilityRole`/`accessibilityLabel`. (`eslint-plugin-react-native-a11y@3.5.1` could not be installed because its peerDependency `eslint <= 8` conflicts with Expo SDK 58's `eslint@^9.39.5`.)
+- **Needs manual verification on physical Android device (`ACCESSIBILITY_CHECKLIST.md`):**
+  - End-to-end Android TalkBack navigation, focus trap/return (`useModalFocus` / `accessibilityViewIsModal`), Switch Access & Bluetooth keyboard focus traversal, physical 200% font-scale visual inspection in portrait & landscape, `tel:` dialer handoff, and OS Reduce Motion behavior (`CycleRing`, `BreathingExerciseModal`, `SkeletonCard`, `mood.tsx`).
+
+### 2. Before / After WCAG 2.2 AA Contrast Table (`scripts/contrast-audit.mjs`)
+
+| Pair & Location | Threshold | Before Ratio (Status) | After Ratio (Status) | Token Fix Applied (`src/theme/tokens.ts`) |
+| :--- | :---: | :---: | :---: | :--- |
+| `onPrimaryFixed` on `primaryContainer` | 4.5:1 | 3.67:1 (FAIL) | **5.41:1** (`onPrimaryContainer` `#FFFFFF` on darkened `#B83A5A`) | Darkened `primaryContainer` `#C74762` -> `#B83A5A`; paired text `onPrimaryContainer` `#FFFFFF` |
+| `onTertiaryContainer` on `tertiaryContainer` (Grounding CTA, `mood.tsx`) | 4.5:1 | 4.52:1 (borderline) | **5.60:1** (PASS) | Darkened `tertiaryContainer` `#567E5E` -> `#486F50` |
+| `rose` (`#E8607A`) SVG arc on card `#FFFFFF` (`CycleRing.tsx`) | 3.0:1 | 3.24:1 / 2.78:1 on `#F5ECE9` (FAIL) | **4.64:1 / 3.99:1** (PASS) | Added `roseRing: '#CF3F5E'` for ring/chart strokes |
+| `sage` (`#8FB996`) SVG arc on card / track (`CycleRing.tsx`, `MoodTrendChart.tsx`) | 3.0:1 | 2.20:1 / 1.89:1 (FAIL) | **5.32:1 / 4.57:1** (PASS) | Added `sageRing: '#497552'` |
+| `gold` (`#F2C56B`) SVG arc on card / track (`CycleRing.tsx`, `MoodTrendChart.tsx`) | 3.0:1 | 1.62:1 / 1.39:1 (FAIL) | **4.95:1 / 4.26:1** (PASS) | Added `goldRing: '#9A650C'` |
+| `coral` (`#FF8A7A`) SVG arc & slider fill (`CycleRing.tsx`, `RoseSlider.tsx`, `index.tsx`) | 3.0:1 | 2.29:1 / 1.97:1 (FAIL) | **4.81:1 / 4.14:1** (PASS) | Added `coralRing: '#C24B3C'` (track `#EDE2DF` ratio `3.92:1`) |
+| Focus indicator ring on card / background (`FocusablePressable.tsx`) | 3.0:1 | None existed | **6.70:1 / 6.39:1** (PASS) | Added `focusRing: '#A72E4A'` (`2px` border on focus) |
+| `outlineVariant` / `rgba(222,191,194,0.5)` input & pill borders (`settings.tsx`, `privacy.tsx`, `DayLogBottomSheet.tsx`, `onboarding.tsx`, `index.tsx`) | 3.0:1 | 1.29:1 – 1.54:1 (FAIL) | **4.06:1 / 4.48:1** (PASS) | Switched interactive borders from `outlineVariant`/rgba to `palette.outline` (`#8A7173`) |
+| `Switch` off-track vs white card (`RoseSwitch.tsx`) | 3.0:1 | 1.29:1 (FAIL) | **4.48:1** (PASS) | Added `1.5px` `palette.outline` track border when OFF |
+| `coralRing` meal slot label on `surfaceContainerLow` (`nutrition.tsx:227`) | 4.5:1 | 4.36:1 (FAIL in audit) | **5.85:1** (PASS) | Kept high-contrast `palette.secondary` (`#9E3B2E`) on `surfaceContainerLow` |
+| Disabled buttons (`consent.tsx` CTA, `onboarding.tsx` date pill, etc.) | Exempt | Dimmed + missing state | Exempt + `accessibilityState={{ disabled }}` | Exposed programmatic disabled state + higher-contrast label (`onSurfaceVariant`) |
+
+### 3. Enlarged Touch Targets (`>= 48x48dp`) & Non-Color Cues
+- `src/app/(tabs)/calendar.tsx`: Enlarged calendar day cell touch target (`dayCircle`) from `height: 40` to `minWidth: 44, minHeight: 48` with `hitSlop={4}` inside `minHeight: 52` slots; added non-color indicators (`●` logged period, `◦` predicted period, `✦` estimated fertile when toggled on, `•` other logged entries, crisp `2px` border for Today) in both cells and legend.
+- `src/components/RoseSlider.tsx`: Added explicit `48x48dp` single-pointer `−` / `+` stepper buttons alongside the slider track and separated the `adjustable` track from the 10-across tick dots (`minHeight: 48`, `minWidth: 28`, `hitSlop`) so screen readers can focus every control without trapping.
+- `src/app/onboarding.tsx`: Replaced raw RN `<Switch>` with `<RoseSwitch>` (`minWidth: 56, minHeight: 48`).
+- `src/app/(tabs)/_layout.tsx`, `DayLogBottomSheet.tsx`, `relief.tsx`, `mood.tsx`, `nutrition.tsx`: Removed `numberOfLines={1}` / `numberOfLines={2}` text truncation, stacked two-column nutrition cards cleanly at font scale `>= 1.35`, and enabled `flexWrap` on pill rows/modal actions for 200% font scaling and landscape scrolling.

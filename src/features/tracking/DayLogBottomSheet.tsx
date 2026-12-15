@@ -13,10 +13,13 @@ import {
 import { MaterialIcons } from '@expo/vector-icons';
 import { format } from 'date-fns';
 import * as Haptics from 'expo-haptics';
+import { useReducedMotion } from 'react-native-reanimated';
+import { FocusablePressable } from '../../components/FocusablePressable';
 import { getPhaseForDate } from '../../lib/phase';
 import { parseCalendarDate, todayCalendarDate } from '../../lib/prediction';
 import { FlowLevel, MoodId } from '../../lib/storage';
 import { useFlowlyStore } from '../../lib/store';
+import { useModalFocus } from '../../lib/useModalFocus';
 import {
   palette,
   phaseAccents,
@@ -61,6 +64,8 @@ function DayLogSheetBody({
   const showToast = useFlowlyStore((s) => s.showToast);
 
   const [notesDraft, setNotesDraft] = useState(log?.notes ?? '');
+  const [notesFocused, setNotesFocused] = useState(false);
+  const focusTitleRef = useModalFocus(true);
 
   const parsed = parseCalendarDate(dateStr);
   const formattedDate = parsed ? format(parsed, 'MMMM d') : dateStr;
@@ -81,20 +86,31 @@ function DayLogSheetBody({
     <KeyboardAvoidingView
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       style={styles.backdrop}
+      accessibilityViewIsModal
     >
       <Pressable
         style={styles.dismissArea}
+        accessibilityRole="button"
+        accessibilityLabel="Close day log sheet"
         onPress={() => {
           handleSaveNotes();
           onClose();
         }}
       />
       <View style={styles.sheet}>
-        <View style={styles.handle} />
+        <View
+          style={styles.handle}
+          accessible={false}
+          importantForAccessibility="no-hide-descendants"
+        />
 
         <View style={styles.sheetHeader}>
-          <View>
-            <Text style={[styles.dateTitle, { fontFamily: typography.fontFamily.bold }]}>
+          <View style={{ flex: 1 }}>
+            <Text
+              ref={focusTitleRef}
+              accessibilityRole="header"
+              style={[styles.dateTitle, { fontFamily: typography.fontFamily.bold }]}
+            >
               {formattedDate}
             </Text>
             <Text style={[styles.phaseSub, { fontFamily: typography.fontFamily.regular }]}>
@@ -110,7 +126,7 @@ function DayLogSheetBody({
                 </Text>
               </View>
             )}
-            <Pressable
+            <FocusablePressable
               accessibilityRole="button"
               accessibilityLabel="Done editing day log"
               onPress={() => {
@@ -119,8 +135,13 @@ function DayLogSheetBody({
               }}
               style={styles.closeBtn}
             >
-              <MaterialIcons name="close" size={22} color={palette.onSurfaceVariant} />
-            </Pressable>
+              <MaterialIcons
+                name="close"
+                size={22}
+                color={palette.onSurfaceVariant}
+                importantForAccessibility="no-hide-descendants"
+              />
+            </FocusablePressable>
           </View>
         </View>
 
@@ -251,11 +272,11 @@ function DayLogSheetBody({
             <Text style={[styles.sectionLabel, { fontFamily: typography.fontFamily.semiBold }]}>
               Mood
             </Text>
-            <View style={styles.moodRow}>
+            <View style={styles.moodRow} accessibilityRole="radiogroup" accessibilityLabel="Mood">
               {MOOD_OPTIONS.map((item) => {
                 const selected = log?.mood === item.id;
                 return (
-                  <Pressable
+                  <FocusablePressable
                     key={item.id}
                     accessibilityRole="radio"
                     accessibilityLabel={`Mood ${item.label}`}
@@ -269,18 +290,23 @@ function DayLogSheetBody({
                       selected && styles.moodBtnSelected,
                     ]}
                   >
-                    <Text style={styles.moodEmoji}>{item.emoji}</Text>
+                    <Text
+                      style={styles.moodEmoji}
+                      accessible={false}
+                      importantForAccessibility="no-hide-descendants"
+                    >
+                      {item.emoji}
+                    </Text>
                     <Text
                       style={[
                         styles.moodLabel,
                         { fontFamily: typography.fontFamily.semiBold },
                         selected && styles.moodLabelSelected,
                       ]}
-                      numberOfLines={1}
                     >
                       {item.label}
                     </Text>
-                  </Pressable>
+                  </FocusablePressable>
                 );
               })}
             </View>
@@ -292,19 +318,27 @@ function DayLogSheetBody({
           {/* Notes */}
           <View style={styles.section}>
             <Text style={[styles.sectionLabel, { fontFamily: typography.fontFamily.semiBold }]}>
-              Notes
+              Notes (optional)
             </Text>
             <TextInput
               value={notesDraft}
               onChangeText={setNotesDraft}
-              onBlur={handleSaveNotes}
+              onFocus={() => setNotesFocused(true)}
+              onBlur={() => {
+                setNotesFocused(false);
+                handleSaveNotes();
+              }}
               placeholder="Add a gentle note about today..."
               placeholderTextColor={palette.mutedText}
               selectionColor={palette.rose}
               cursorColor={palette.primary}
               multiline
-              style={[styles.notesInput, { fontFamily: typography.fontFamily.regular }]}
-              accessibilityLabel="Daily notes"
+              style={[
+                styles.notesInput,
+                notesFocused && styles.notesInputFocused,
+                { fontFamily: typography.fontFamily.regular },
+              ]}
+              accessibilityLabel="Daily notes, optional"
             />
             <Text style={[styles.purposeText, { fontFamily: typography.fontFamily.regular }]}>
               Purpose: Optional personal reflection stored encrypted with your day log; avoid sharing info you do not wish to keep.
@@ -321,11 +355,12 @@ export function DayLogBottomSheet({
   dateStr,
   onClose,
 }: DayLogBottomSheetProps) {
+  const reducedMotion = useReducedMotion();
   return (
     <Modal
       visible={visible}
       transparent
-      animationType="slide"
+      animationType={reducedMotion ? 'none' : 'slide'}
       onRequestClose={onClose}
     >
       {visible ? (
@@ -338,7 +373,7 @@ export function DayLogBottomSheet({
 const styles = StyleSheet.create({
   backdrop: {
     flex: 1,
-    backgroundColor: 'rgba(59, 42, 46, 0.36)',
+    backgroundColor: palette.backdrop,
     justifyContent: 'flex-end',
   },
   dismissArea: {
@@ -403,20 +438,23 @@ const styles = StyleSheet.create({
   },
   periodActions: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: 10,
   },
   periodActionBtn: {
     flex: 1,
+    minWidth: 140,
     minHeight: 48,
     borderRadius: radii.full,
     backgroundColor: palette.surfaceContainerLow,
     borderWidth: 1,
-    borderColor: palette.outlineVariant,
+    borderColor: palette.outline,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
     paddingHorizontal: 12,
+    paddingVertical: 10,
   },
   periodActionText: {
     ...typography.labelMd,
@@ -431,17 +469,21 @@ const styles = StyleSheet.create({
   },
   flowRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: 8,
   },
   flowPill: {
     flex: 1,
+    minWidth: 88,
     minHeight: 48,
     borderRadius: radii.full,
     borderWidth: 1,
-    borderColor: palette.outlineVariant,
+    borderColor: palette.outline,
     backgroundColor: palette.surfaceContainerLowest,
     alignItems: 'center',
     justifyContent: 'center',
+    paddingVertical: 8,
+    paddingHorizontal: 12,
   },
   flowPillSelected: {
     backgroundColor: palette.primaryContainer,
@@ -462,16 +504,17 @@ const styles = StyleSheet.create({
   symptomChip: {
     minHeight: 48,
     paddingHorizontal: 16,
+    paddingVertical: 10,
     borderRadius: radii.full,
     borderWidth: 1,
-    borderColor: palette.outlineVariant,
+    borderColor: palette.outline,
     backgroundColor: palette.surfaceContainerLowest,
     alignItems: 'center',
     justifyContent: 'center',
   },
   symptomChipSelected: {
     backgroundColor: palette.secondaryFixed,
-    borderColor: palette.secondaryFixedDim,
+    borderColor: palette.coralRing,
   },
   symptomText: {
     ...typography.labelMd,
@@ -482,14 +525,18 @@ const styles = StyleSheet.create({
   },
   moodRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     justifyContent: 'space-between',
     gap: 6,
   },
   moodBtn: {
-    flex: 1,
+    flexGrow: 1,
+    minWidth: '18%',
     minHeight: 62,
     borderRadius: radii.default,
     backgroundColor: palette.surfaceContainerLow,
+    borderWidth: 1,
+    borderColor: palette.outline,
     alignItems: 'center',
     justifyContent: 'center',
     paddingVertical: 8,
@@ -499,7 +546,7 @@ const styles = StyleSheet.create({
   moodBtnSelected: {
     backgroundColor: palette.primaryFixed,
     borderWidth: 1.5,
-    borderColor: palette.rose,
+    borderColor: palette.primary,
   },
   moodEmoji: {
     fontSize: 20,
@@ -507,6 +554,7 @@ const styles = StyleSheet.create({
   moodLabel: {
     ...typography.labelSm,
     color: palette.onSurfaceVariant,
+    textAlign: 'center',
   },
   moodLabelSelected: {
     color: palette.onPrimaryFixedVariant,
@@ -515,12 +563,16 @@ const styles = StyleSheet.create({
     minHeight: 56,
     borderRadius: radii.default,
     backgroundColor: palette.surfaceContainerLow,
-    borderWidth: 1,
-    borderColor: palette.outlineVariant,
+    borderWidth: 1.5,
+    borderColor: palette.outline,
     paddingHorizontal: 14,
     paddingVertical: 12,
     ...typography.bodyMd,
     color: palette.onSurface,
+  },
+  notesInputFocused: {
+    borderWidth: 2,
+    borderColor: palette.focusRing,
   },
   purposeText: {
     ...typography.bodySm,

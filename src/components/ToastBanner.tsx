@@ -1,10 +1,17 @@
-import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import React, { useEffect } from 'react';
+import { AccessibilityInfo, StyleSheet, Text, View } from 'react-native';
 import { useFlowlyStore } from '../lib/store';
 import { palette, radii, shadows, typography } from '../theme/tokens';
 
 export function ToastBanner() {
   const toastMessage = useFlowlyStore((s) => s.toastMessage);
+
+  useEffect(() => {
+    if (toastMessage) {
+      AccessibilityInfo.announceForAccessibility(toastMessage);
+    }
+  }, [toastMessage]);
+
   if (!toastMessage) return null;
 
   return (

@@ -1,9 +1,7 @@
 import React, { useState } from 'react';
 import {
-  Pressable,
   ScrollView,
   StyleSheet,
-  Switch,
   Text,
   View,
 } from 'react-native';
@@ -12,8 +10,10 @@ import { MaterialIcons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { addDays, format } from 'date-fns';
 import * as Haptics from 'expo-haptics';
+import { FocusablePressable } from '../components/FocusablePressable';
 import { BotanicalIllustration } from '../components/Illustrations';
 import { RoseCalendarPickerModal } from '../components/RoseCalendarPickerModal';
+import { RoseSwitch } from '../components/RoseSwitch';
 import {
   DEFAULT_CYCLE_LENGTH,
   DEFAULT_PERIOD_LENGTH,
@@ -102,6 +102,8 @@ export default function OnboardingScreen() {
             {[1, 2, 3, 4].map((step) => (
               <View
                 key={step}
+                accessible={false}
+                importantForAccessibility="no-hide-descendants"
                 style={[
                   styles.dot,
                   step === activeStep ? styles.dotActive : styles.dotInactive,
@@ -117,7 +119,10 @@ export default function OnboardingScreen() {
         {/* Botanical Welcome Header */}
         <View style={styles.hero}>
           <BotanicalIllustration kind="welcome" width={160} height={128} />
-          <Text style={[styles.title, { fontFamily: typography.fontFamily.bold }]}>
+          <Text
+            accessibilityRole="header"
+            style={[styles.title, { fontFamily: typography.fontFamily.bold }]}
+          >
             Welcome to Flowly
           </Text>
           <Text style={[styles.subtitle, { fontFamily: typography.fontFamily.regular }]}>
@@ -128,15 +133,19 @@ export default function OnboardingScreen() {
         {/* Card 1: Last Period Start Date */}
         <View style={styles.card}>
           <View style={styles.cardHeader}>
-            <Text style={[styles.cardTitle, { fontFamily: typography.fontFamily.semiBold }]}>
+            <Text
+              accessibilityRole="header"
+              style={[styles.cardTitle, { fontFamily: typography.fontFamily.semiBold }]}
+            >
               When did your last period start?
             </Text>
-            <MaterialIcons name="calendar-today" size={22} color={palette.primary} />
+            <MaterialIcons name="calendar-today" size={22} color={palette.primary} importantForAccessibility="no-hide-descendants" />
           </View>
           <View style={styles.dateRow}>
-            <Pressable
+            <FocusablePressable
               accessibilityRole="button"
               accessibilityLabel={`Choose last period start date, currently ${formattedDate}`}
+              accessibilityState={{ disabled: unsureDate }}
               disabled={unsureDate}
               onPress={() => {
                 setActiveStep(1);
@@ -147,10 +156,10 @@ export default function OnboardingScreen() {
               <Text style={[styles.datePillText, { fontFamily: typography.fontFamily.semiBold }]}>
                 {unsureDate ? 'Estimated (~14d ago)' : formattedDate}
               </Text>
-              <MaterialIcons name="event" size={18} color={palette.onSurfaceVariant} />
-            </Pressable>
+              <MaterialIcons name="event" size={18} color={palette.onSurfaceVariant} importantForAccessibility="no-hide-descendants" />
+            </FocusablePressable>
 
-            <Pressable
+            <FocusablePressable
               accessibilityRole="button"
               accessibilityLabel="I am not sure about my last period start date"
               accessibilityState={{ selected: unsureDate }}
@@ -170,7 +179,7 @@ export default function OnboardingScreen() {
               >
                 I&apos;m not sure
               </Text>
-            </Pressable>
+            </FocusablePressable>
           </View>
           <Text style={[styles.purposeText, { fontFamily: typography.fontFamily.regular }]}>
             Purpose: Stored encrypted on this device to calculate your cycle day, phase, and period window estimate.
@@ -180,10 +189,13 @@ export default function OnboardingScreen() {
         {/* Card 2: Average Cycle Length */}
         <View style={styles.card}>
           <View style={styles.cardHeader}>
-            <Text style={[styles.cardTitle, { fontFamily: typography.fontFamily.semiBold }]}>
+            <Text
+              accessibilityRole="header"
+              style={[styles.cardTitle, { fontFamily: typography.fontFamily.semiBold }]}
+            >
               Average cycle length
             </Text>
-            <Pressable
+            <FocusablePressable
               accessibilityRole="button"
               accessibilityLabel="Not sure of cycle length, use 28 days"
               accessibilityState={{ selected: unsureCycle }}
@@ -206,18 +218,18 @@ export default function OnboardingScreen() {
               >
                 I&apos;m not sure
               </Text>
-            </Pressable>
+            </FocusablePressable>
           </View>
 
           <View style={[styles.stepperPill, unsureCycle && styles.dimmed]}>
-            <Pressable
+            <FocusablePressable
               accessibilityRole="button"
               accessibilityLabel="Decrease cycle length"
               onPress={() => adjustCycle(-1)}
               style={styles.stepperBtn}
             >
-              <MaterialIcons name="remove" size={22} color={palette.onSurface} />
-            </Pressable>
+              <MaterialIcons name="remove" size={22} color={palette.onSurface} importantForAccessibility="no-hide-descendants" />
+            </FocusablePressable>
             <View style={styles.valueWrap}>
               <Text style={[styles.valueNum, { fontFamily: typography.fontFamily.bold }]}>
                 {cycleLength}
@@ -226,14 +238,14 @@ export default function OnboardingScreen() {
                 days
               </Text>
             </View>
-            <Pressable
+            <FocusablePressable
               accessibilityRole="button"
               accessibilityLabel="Increase cycle length"
               onPress={() => adjustCycle(1)}
               style={styles.stepperBtn}
             >
-              <MaterialIcons name="add" size={22} color={palette.onSurface} />
-            </Pressable>
+              <MaterialIcons name="add" size={22} color={palette.onSurface} importantForAccessibility="no-hide-descendants" />
+            </FocusablePressable>
           </View>
           <Text style={[styles.purposeText, { fontFamily: typography.fontFamily.regular }]}>
             Purpose: Used on-device to estimate your next period window and current phase until you log completed cycles.
@@ -243,10 +255,13 @@ export default function OnboardingScreen() {
         {/* Card 3: Average Period Length */}
         <View style={styles.card}>
           <View style={styles.cardHeader}>
-            <Text style={[styles.cardTitle, { fontFamily: typography.fontFamily.semiBold }]}>
+            <Text
+              accessibilityRole="header"
+              style={[styles.cardTitle, { fontFamily: typography.fontFamily.semiBold }]}
+            >
               Average period length
             </Text>
-            <Pressable
+            <FocusablePressable
               accessibilityRole="button"
               accessibilityLabel="Not sure of period length, use 5 days"
               accessibilityState={{ selected: unsurePeriod }}
@@ -269,18 +284,18 @@ export default function OnboardingScreen() {
               >
                 I&apos;m not sure
               </Text>
-            </Pressable>
+            </FocusablePressable>
           </View>
 
           <View style={[styles.stepperPill, unsurePeriod && styles.dimmed]}>
-            <Pressable
+            <FocusablePressable
               accessibilityRole="button"
               accessibilityLabel="Decrease period length"
               onPress={() => adjustPeriod(-1)}
               style={styles.stepperBtn}
             >
-              <MaterialIcons name="remove" size={22} color={palette.onSurface} />
-            </Pressable>
+              <MaterialIcons name="remove" size={22} color={palette.onSurface} importantForAccessibility="no-hide-descendants" />
+            </FocusablePressable>
             <View style={styles.valueWrap}>
               <Text style={[styles.valueNum, { fontFamily: typography.fontFamily.bold }]}>
                 {periodLength}
@@ -289,14 +304,14 @@ export default function OnboardingScreen() {
                 days
               </Text>
             </View>
-            <Pressable
+            <FocusablePressable
               accessibilityRole="button"
               accessibilityLabel="Increase period length"
               onPress={() => adjustPeriod(1)}
               style={styles.stepperBtn}
             >
-              <MaterialIcons name="add" size={22} color={palette.onSurface} />
-            </Pressable>
+              <MaterialIcons name="add" size={22} color={palette.onSurface} importantForAccessibility="no-hide-descendants" />
+            </FocusablePressable>
           </View>
           <Text style={[styles.purposeText, { fontFamily: typography.fontFamily.regular }]}>
             Purpose: Used on-device to mark expected menstrual days in your calendar and phase view.
@@ -306,20 +321,19 @@ export default function OnboardingScreen() {
         {/* Card 4: Period Reminder Preference */}
         <View style={styles.card}>
           <View style={styles.cardHeader}>
-            <Text style={[styles.cardTitle, { fontFamily: typography.fontFamily.semiBold }]}>
+            <Text
+              accessibilityRole="header"
+              style={[styles.cardTitle, { fontFamily: typography.fontFamily.semiBold }]}
+            >
               Period reminder (optional)
             </Text>
-            <Switch
+            <RoseSwitch
               accessibilityLabel="Enable optional local period reminder"
               value={enablePeriodAlert}
               onValueChange={(next) => {
-                Haptics.selectionAsync().catch(() => {});
                 setActiveStep(4);
                 setEnablePeriodAlert(next);
               }}
-              trackColor={{ false: palette.surfaceContainerHigh, true: palette.primaryContainer }}
-              thumbColor={enablePeriodAlert ? palette.primary : palette.surfaceContainerLowest}
-              ios_backgroundColor={palette.surfaceContainerHigh}
             />
           </View>
           <Text style={[styles.cardSub, { fontFamily: typography.fontFamily.regular }]}>
@@ -328,9 +342,10 @@ export default function OnboardingScreen() {
               : 'Optional — skipped by default. Turn on only if you want neutral local check-in alerts.'}
           </Text>
           <View style={styles.skipRow}>
-            <Pressable
+            <FocusablePressable
               accessibilityRole="button"
               accessibilityLabel="Skip reminders and keep off"
+              accessibilityState={{ selected: !enablePeriodAlert }}
               onPress={() => {
                 Haptics.selectionAsync().catch(() => {});
                 setActiveStep(4);
@@ -347,14 +362,18 @@ export default function OnboardingScreen() {
               >
                 Skip (keep off)
               </Text>
-            </Pressable>
+            </FocusablePressable>
           </View>
           {enablePeriodAlert ? (
-            <View style={styles.reminderGrid} accessibilityRole="radiogroup">
+            <View
+              style={styles.reminderGrid}
+              accessibilityRole="radiogroup"
+              accessibilityLabel="Days before predicted period to notify"
+            >
               {REMINDER_DAYS.map((day) => {
                 const selected = reminderDays === day;
                 return (
-                  <Pressable
+                  <FocusablePressable
                     key={day}
                     accessibilityRole="radio"
                     accessibilityLabel={`${day} days before period`}
@@ -378,7 +397,7 @@ export default function OnboardingScreen() {
                     >
                       {day}d
                     </Text>
-                  </Pressable>
+                  </FocusablePressable>
                 );
               })}
             </View>
@@ -389,9 +408,11 @@ export default function OnboardingScreen() {
         </View>
 
         {/* Primary CTA */}
-        <Pressable
+        <FocusablePressable
           accessibilityRole="button"
           accessibilityLabel="Start tracking"
+          accessibilityState={{ disabled: submitting }}
+          disabled={submitting}
           android_ripple={{ color: palette.primaryContainer }}
           onPress={handleStartTracking}
           style={({ pressed }) => [
@@ -402,8 +423,8 @@ export default function OnboardingScreen() {
           <Text style={[styles.ctaText, { fontFamily: typography.fontFamily.bold }]}>
             Start tracking
           </Text>
-          <MaterialIcons name="arrow-forward" size={20} color={palette.onPrimary} />
-        </Pressable>
+          <MaterialIcons name="arrow-forward" size={20} color={palette.onPrimary} importantForAccessibility="no-hide-descendants" />
+        </FocusablePressable>
       </ScrollView>
 
       <RoseCalendarPickerModal
@@ -481,7 +502,7 @@ const styles = StyleSheet.create({
     padding: spacing.lg,
     gap: spacing.md,
     borderWidth: 1,
-    borderColor: 'rgba(222, 191, 194, 0.35)',
+    borderColor: palette.outlineVariant,
     ...shadows.card,
   },
   cardHeader: {
@@ -514,7 +535,7 @@ const styles = StyleSheet.create({
     borderRadius: radii.full,
     backgroundColor: palette.surfaceContainerLow,
     borderWidth: 1,
-    borderColor: palette.outlineVariant,
+    borderColor: palette.outline,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
@@ -528,14 +549,14 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     borderRadius: radii.full,
     borderWidth: 1,
-    borderColor: palette.outlineVariant,
+    borderColor: palette.outline,
     backgroundColor: palette.surfaceContainerLowest,
     alignItems: 'center',
     justifyContent: 'center',
   },
   unsureBtnActive: {
     backgroundColor: palette.secondaryFixed,
-    borderColor: palette.secondaryFixedDim,
+    borderColor: palette.coralRing,
   },
   unsureText: {
     ...typography.labelMd,
@@ -579,21 +600,23 @@ const styles = StyleSheet.create({
   },
   reminderGrid: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: 8,
   },
   reminderPill: {
-    flex: 1,
+    flexGrow: 1,
+    minWidth: 52,
     minHeight: 48,
     borderRadius: radii.full,
     borderWidth: 1,
-    borderColor: palette.outlineVariant,
+    borderColor: palette.outline,
     backgroundColor: palette.surfaceContainerLowest,
     alignItems: 'center',
     justifyContent: 'center',
   },
   reminderPillSelected: {
     backgroundColor: palette.secondaryFixed,
-    borderColor: palette.secondaryFixedDim,
+    borderColor: palette.coralRing,
   },
   reminderText: {
     ...typography.labelMd,
@@ -636,7 +659,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     borderRadius: radii.full,
     borderWidth: 1,
-    borderColor: palette.outlineVariant,
+    borderColor: palette.outline,
     backgroundColor: palette.surfaceContainerLowest,
     alignItems: 'center',
     justifyContent: 'center',

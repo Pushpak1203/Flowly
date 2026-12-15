@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { palette, radii, shadows } from '../theme/tokens';
@@ -17,11 +17,15 @@ export function RoseSwitch({
   onValueChange,
   accessibilityLabel,
 }: RoseSwitchProps) {
+  const [focused, setFocused] = useState(false);
+
   return (
     <Pressable
       accessibilityRole="switch"
       accessibilityLabel={accessibilityLabel}
       accessibilityState={{ checked: value }}
+      onFocus={() => setFocused(true)}
+      onBlur={() => setFocused(false)}
       onPress={() => {
         Haptics.selectionAsync().catch(() => {});
         onValueChange(!value);
@@ -35,13 +39,19 @@ export function RoseSwitch({
             backgroundColor: value
               ? palette.primary
               : palette.surfaceContainerHighest,
+            borderColor: focused
+              ? palette.focusRing
+              : value
+                ? palette.primary
+                : palette.outline,
+            borderWidth: focused ? 2 : 1.5,
           },
         ]}
       >
         <View
           style={[
             styles.thumb,
-            { transform: [{ translateX: value ? 24 : 2 }] },
+            { transform: [{ translateX: value ? 22 : 2 }] },
           ]}
         />
       </View>
@@ -67,6 +77,8 @@ const styles = StyleSheet.create({
     height: 24,
     borderRadius: radii.full,
     backgroundColor: palette.onPrimary,
+    borderWidth: 1,
+    borderColor: palette.outline,
     ...shadows.soft,
   },
 });

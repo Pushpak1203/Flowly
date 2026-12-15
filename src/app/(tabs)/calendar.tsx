@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialIcons } from '@expo/vector-icons';
 import {
@@ -12,6 +12,7 @@ import {
   subMonths,
 } from 'date-fns';
 import * as Haptics from 'expo-haptics';
+import { FocusablePressable } from '../../components/FocusablePressable';
 import { MedicalDisclaimerBanner } from '../../components/MedicalDisclaimerBanner';
 import { TopBar } from '../../components/TopBar';
 import { DayLogBottomSheet } from '../../features/tracking/DayLogBottomSheet';
@@ -109,7 +110,7 @@ export default function CalendarScreen() {
         {/* Monthly Calendar Card */}
         <View style={styles.calendarCard}>
           <View style={styles.monthHeader}>
-            <Pressable
+            <FocusablePressable
               accessibilityRole="button"
               accessibilityLabel="Previous month"
               onPress={() => setCurrentMonth((m) => subMonths(m, 1))}
@@ -119,9 +120,11 @@ export default function CalendarScreen() {
                 name="chevron-left"
                 size={24}
                 color={palette.onSurfaceVariant}
+                importantForAccessibility="no-hide-descendants"
               />
-            </Pressable>
+            </FocusablePressable>
             <Text
+              accessibilityRole="header"
               style={[
                 styles.monthTitle,
                 { fontFamily: typography.fontFamily.bold },
@@ -129,7 +132,7 @@ export default function CalendarScreen() {
             >
               {format(currentMonth, 'MMMM yyyy')}
             </Text>
-            <Pressable
+            <FocusablePressable
               accessibilityRole="button"
               accessibilityLabel="Next month"
               onPress={() => setCurrentMonth((m) => addMonths(m, 1))}
@@ -139,11 +142,12 @@ export default function CalendarScreen() {
                 name="chevron-right"
                 size={24}
                 color={palette.onSurfaceVariant}
+                importantForAccessibility="no-hide-descendants"
               />
-            </Pressable>
+            </FocusablePressable>
           </View>
 
-          <View style={styles.weekdayRow}>
+          <View style={styles.weekdayRow} accessible={false} importantForAccessibility="no-hide-descendants">
             {WEEKDAYS.map((day, idx) => (
               <Text
                 key={idx}
@@ -187,18 +191,30 @@ export default function CalendarScreen() {
                     dayLog.flow)
               );
 
+              const stateCues: string[] = [];
+              if (isToday) stateCues.push('today');
+              if (isLoggedPeriod) stateCues.push('period day');
+              else if (isPredicted) stateCues.push('predicted period');
+              else if (isFertile) stateCues.push('estimated fertile window');
+              if (hasNotesOrSymptoms) stateCues.push('has logged entry');
+
+              const symbolCue = isLoggedPeriod
+                ? '●'
+                : isPredicted
+                  ? '◦'
+                  : isFertile
+                    ? '✦'
+                    : hasNotesOrSymptoms
+                      ? '•'
+                      : '';
+
               return (
                 <View key={dateStr} style={styles.dayCellSlot}>
-                  <Pressable
+                  <FocusablePressable
+                    hitSlop={4}
                     accessibilityRole="button"
                     accessibilityLabel={`${format(dateObj, 'MMMM d, yyyy')}${
-                      isLoggedPeriod
-                        ? ', period day'
-                        : isPredicted
-                          ? ', predicted period'
-                          : isFertile
-                            ? ', fertile window'
-                            : ''
+                      stateCues.length > 0 ? `, ${stateCues.join(', ')}` : ''
                     }`}
                     accessibilityState={{ selected: isSelected }}
                     onPress={() => {
@@ -231,29 +247,37 @@ export default function CalendarScreen() {
                     >
                       {dateObj.getDate()}
                     </Text>
-                    {hasNotesOrSymptoms && (
-                      <View
+                    {symbolCue ? (
+                      <Text
+                        accessible={false}
+                        importantForAccessibility="no-hide-descendants"
                         style={[
-                          styles.entryDot,
-                          isLoggedPeriod && { backgroundColor: palette.onPrimary },
+                          styles.dayCueSymbol,
+                          isLoggedPeriod && { color: palette.onPrimaryContainer },
+                          isPredicted && { color: palette.primary },
+                          isFertile && { color: palette.onSecondaryFixedVariant },
                         ]}
-                      />
-                    )}
-                  </Pressable>
+                      >
+                        {symbolCue}
+                      </Text>
+                    ) : null}
+                  </FocusablePressable>
                 </View>
               );
             })}
           </View>
 
-          {/* Warm Legend */}
+          {/* Warm Legend with shape + symbol cues */}
           <View style={styles.legendRow}>
-            <View style={styles.legendItem}>
-              <View style={[styles.legendDot, { backgroundColor: palette.primaryContainer }]} />
+            <View style={styles.legendItem} accessible accessibilityLabel="Solid circle with dot symbol: Period">
+              <View style={[styles.legendDot, { backgroundColor: palette.primaryContainer }]}>
+                <Text style={[styles.legendCue, { color: palette.onPrimaryContainer }]} accessible={false}>●</Text>
+              </View>
               <Text style={[styles.legendText, { fontFamily: typography.fontFamily.semiBold }]}>
                 Period
               </Text>
             </View>
-            <View style={styles.legendItem}>
+            <View style={styles.legendItem} accessible accessibilityLabel="Dashed ring with hollow dot: Predicted period">
               <View
                 style={[
                   styles.legendDot,
@@ -263,20 +287,24 @@ export default function CalendarScreen() {
                     borderColor: palette.primary,
                   },
                 ]}
-              />
+              >
+                <Text style={[styles.legendCue, { color: palette.primary }]} accessible={false}>◦</Text>
+              </View>
               <Text style={[styles.legendText, { fontFamily: typography.fontFamily.semiBold }]}>
                 Predicted
               </Text>
             </View>
             {showFertileWindow && (
-              <View style={styles.legendItem}>
-                <View style={[styles.legendDot, { backgroundColor: palette.secondaryFixed }]} />
+              <View style={styles.legendItem} accessible accessibilityLabel="Peach badge with star symbol: Estimated fertile window">
+                <View style={[styles.legendDot, { backgroundColor: palette.secondaryFixed }]}>
+                  <Text style={[styles.legendCue, { color: palette.onSecondaryFixedVariant }]} accessible={false}>✦</Text>
+                </View>
                 <Text style={[styles.legendText, { fontFamily: typography.fontFamily.semiBold }]}>
                   Est. fertile*
                 </Text>
               </View>
             )}
-            <View style={styles.legendItem}>
+            <View style={styles.legendItem} accessible accessibilityLabel="Dark solid outline ring: Today">
               <View
                 style={[
                   styles.legendDot,
@@ -348,16 +376,23 @@ export default function CalendarScreen() {
         </View>
 
         {/* Selected Day Preview / Quick Sheet Trigger Card */}
-        <Pressable
+        <FocusablePressable
           accessibilityRole="button"
           accessibilityLabel={`Open log sheet for ${selectedLabel}`}
           onPress={() => setSheetOpen(true)}
           style={styles.sheetPreviewCard}
         >
-          <View style={styles.sheetHandle} />
+          <View
+            style={styles.sheetHandle}
+            accessible={false}
+            importantForAccessibility="no-hide-descendants"
+          />
           <View style={styles.sheetHeader}>
-            <View>
-              <Text style={[styles.sheetDate, { fontFamily: typography.fontFamily.bold }]}>
+            <View style={{ flex: 1 }}>
+              <Text
+                accessibilityRole="header"
+                style={[styles.sheetDate, { fontFamily: typography.fontFamily.bold }]}
+              >
                 {selectedLabel}
               </Text>
               <Text style={[styles.sheetMeta, { fontFamily: typography.fontFamily.regular }]}>
@@ -370,7 +405,12 @@ export default function CalendarScreen() {
               </Text>
             </View>
             <View style={styles.editPill}>
-              <MaterialIcons name="edit" size={15} color={palette.onPrimaryFixedVariant} />
+              <MaterialIcons
+                name="edit"
+                size={15}
+                color={palette.onPrimaryFixedVariant}
+                importantForAccessibility="no-hide-descendants"
+              />
               <Text style={[styles.editPillText, { fontFamily: typography.fontFamily.semiBold }]}>
                 Edit log
               </Text>
@@ -390,19 +430,26 @@ export default function CalendarScreen() {
             {selectedLog?.notes ? (
               <Text
                 style={[styles.summaryNote, { fontFamily: typography.fontFamily.regular }]}
-                numberOfLines={2}
               >
                 “{selectedLog.notes}”
               </Text>
             ) : null}
           </View>
-        </Pressable>
+        </FocusablePressable>
 
         {/* Static When to See a Doctor Red-Flag Guidance */}
         <View style={styles.redFlagCard}>
-          <MaterialIcons name="health-and-safety" size={20} color={palette.primary} />
+          <MaterialIcons
+            name="health-and-safety"
+            size={20}
+            color={palette.primary}
+            importantForAccessibility="no-hide-descendants"
+          />
           <View style={styles.insightHeaderCol}>
-            <Text style={[styles.redFlagTitle, { fontFamily: typography.fontFamily.bold }]}>
+            <Text
+              accessibilityRole="header"
+              style={[styles.redFlagTitle, { fontFamily: typography.fontFamily.bold }]}
+            >
               When to see a doctor
             </Text>
             <Text style={[styles.redFlagBody, { fontFamily: typography.fontFamily.regular }]}>
@@ -474,14 +521,15 @@ const styles = StyleSheet.create({
   },
   dayCellSlot: {
     width: '14.2857%',
-    minHeight: 48,
+    minHeight: 52,
     alignItems: 'center',
     justifyContent: 'center',
     paddingVertical: 2,
   },
   dayCircle: {
-    width: 40,
-    height: 40,
+    minWidth: 44,
+    minHeight: 48,
+    paddingHorizontal: 4,
     borderRadius: radii.full,
     alignItems: 'center',
     justifyContent: 'center',
@@ -503,7 +551,7 @@ const styles = StyleSheet.create({
   },
   daySelectedRing: {
     borderWidth: 2,
-    borderColor: palette.rose,
+    borderColor: palette.primary,
   },
   dayNumber: {
     ...typography.bodyMd,
@@ -518,13 +566,10 @@ const styles = StyleSheet.create({
   dayNumberFertile: {
     color: palette.onSecondaryFixedVariant,
   },
-  entryDot: {
-    width: 4,
-    height: 4,
-    borderRadius: radii.full,
-    backgroundColor: palette.rose,
-    position: 'absolute',
-    bottom: 4,
+  dayCueSymbol: {
+    fontSize: 9,
+    lineHeight: 11,
+    color: palette.primary,
   },
   legendRow: {
     flexDirection: 'row',
@@ -534,7 +579,7 @@ const styles = StyleSheet.create({
     paddingTop: 14,
     marginTop: 10,
     borderTopWidth: 1,
-    borderTopColor: 'rgba(222, 191, 194, 0.4)',
+    borderTopColor: palette.outlineVariant,
   },
   legendItem: {
     flexDirection: 'row',
@@ -542,9 +587,15 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   legendDot: {
-    width: 11,
-    height: 11,
+    width: 16,
+    height: 16,
     borderRadius: radii.full,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  legendCue: {
+    fontSize: 9,
+    lineHeight: 11,
   },
   legendText: {
     ...typography.labelSm,
@@ -655,7 +706,7 @@ const styles = StyleSheet.create({
     alignItems: 'flex-start',
     gap: 10,
     borderWidth: 1,
-    borderColor: palette.outlineVariant,
+    borderColor: palette.outline,
   },
   redFlagTitle: {
     ...typography.labelLg,

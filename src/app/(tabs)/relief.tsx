@@ -11,6 +11,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialIcons } from '@expo/vector-icons';
 import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
 import * as Haptics from 'expo-haptics';
+import { FocusablePressable } from '../../components/FocusablePressable';
 import { BotanicalIllustration } from '../../components/Illustrations';
 import { MedicalDisclaimerBanner } from '../../components/MedicalDisclaimerBanner';
 import { RoseSlider } from '../../components/RoseSlider';
@@ -24,6 +25,7 @@ import {
   shouldEmphasizeDoctorBanner,
 } from '../../features/relief/reliefRanking';
 import { useFlowlyStore } from '../../lib/store';
+import { useModalFocus } from '../../lib/useModalFocus';
 import { usePhase } from '../../lib/usePhase';
 import reliefContent from '../../content/relief.json';
 import { palette, radii, shadows, spacing, typography } from '../../theme/tokens';
@@ -48,6 +50,7 @@ export default function ReliefScreen() {
   const [breathingOpen, setBreathingOpen] = useState(false);
   const [activePractice, setActivePractice] = useState<ReliefPractice | null>(null);
   const [doctorModalOpen, setDoctorModalOpen] = useState(false);
+  const doctorModalTitleRef = useModalFocus(doctorModalOpen);
 
   const player = useAudioPlayer(AUDIO_SOURCE);
   const audioStatus = useAudioPlayerStatus(player);
@@ -106,7 +109,10 @@ export default function ReliefScreen() {
               Cycle Day {cycleDay} • Gentle Care
             </Text>
           </View>
-          <Text style={[styles.title, { fontFamily: typography.fontFamily.bold }]}>
+          <Text
+            accessibilityRole="header"
+            style={[styles.title, { fontFamily: typography.fontFamily.bold }]}
+          >
             Pain &amp; Cramp Relief
           </Text>
           <Text style={[styles.subtitle, { fontFamily: typography.fontFamily.regular }]}>
@@ -117,7 +123,10 @@ export default function ReliefScreen() {
         {/* Interactive Pain Slider Card */}
         <View style={styles.card}>
           <View style={styles.painTop}>
-            <Text style={[styles.cardHeading, { fontFamily: typography.fontFamily.semiBold }]}>
+            <Text
+              accessibilityRole="header"
+              style={[styles.cardHeading, { fontFamily: typography.fontFamily.semiBold }]}
+            >
               How bad is the pain?
             </Text>
             <View style={styles.painBadge}>
@@ -150,7 +159,10 @@ export default function ReliefScreen() {
 
         {/* Recommended Relief Cards */}
         <View style={styles.sectionHeader}>
-          <Text style={[styles.cardHeading, { fontFamily: typography.fontFamily.semiBold }]}>
+          <Text
+            accessibilityRole="header"
+            style={[styles.cardHeading, { fontFamily: typography.fontFamily.semiBold }]}
+          >
             Recommended for you
           </Text>
           <Text style={[styles.countText, { fontFamily: typography.fontFamily.semiBold }]}>
@@ -160,10 +172,10 @@ export default function ReliefScreen() {
 
         <View style={styles.cardsStack}>
           {rankedPractices.map((item) => (
-            <Pressable
+            <FocusablePressable
               key={item.id}
               accessibilityRole="button"
-              accessibilityLabel={`${item.title}, ${item.durationLabel}`}
+              accessibilityLabel={`${item.title}, ${item.durationLabel}, ${item.tagLabel}`}
               onPress={() => {
                 Haptics.selectionAsync().catch(() => {});
                 if (item.category === 'breathing') {
@@ -195,10 +207,14 @@ export default function ReliefScreen() {
                   {item.title}
                 </Text>
               </View>
-              <View style={styles.arrowCircle}>
+              <View
+                style={styles.arrowCircle}
+                accessible={false}
+                importantForAccessibility="no-hide-descendants"
+              >
                 <MaterialIcons name="arrow-forward" size={20} color={palette.primary} />
               </View>
-            </Pressable>
+            </FocusablePressable>
           ))}
         </View>
 
@@ -212,14 +228,14 @@ export default function ReliefScreen() {
                   {reliefContent.audioTrack.subtitle}
                 </Text>
                 <Text
+                  accessibilityRole="header"
                   style={[styles.audioTitle, { fontFamily: typography.fontFamily.bold }]}
-                  numberOfLines={1}
                 >
                   {reliefContent.audioTrack.title}
                 </Text>
               </View>
             </View>
-            <Pressable
+            <FocusablePressable
               accessibilityRole="button"
               accessibilityLabel={
                 audioStatus.playing
@@ -236,13 +252,28 @@ export default function ReliefScreen() {
                 name={audioStatus.playing ? 'pause' : 'play-arrow'}
                 size={26}
                 color={palette.onPrimary}
+                importantForAccessibility="no-hide-descendants"
               />
-            </Pressable>
+            </FocusablePressable>
           </View>
 
           <View style={styles.audioProgressWrap}>
-            <View style={styles.audioTrackBar}>
-              <View style={[styles.audioFill, { width: `${progressPct}%` }]} />
+            <View
+              style={styles.audioTrackBar}
+              accessible
+              accessibilityRole="progressbar"
+              accessibilityLabel="Relaxation audio playback progress"
+              accessibilityValue={{
+                min: 0,
+                max: Math.round(durationSec),
+                now: Math.round(currentSec),
+              }}
+            >
+              <View
+                style={[styles.audioFill, { width: `${progressPct}%` }]}
+                accessible={false}
+                importantForAccessibility="no-hide-descendants"
+              />
             </View>
             <View style={styles.audioTimesRow}>
               <Text style={[styles.timeText, { fontFamily: typography.fontFamily.semiBold }]}>
@@ -259,7 +290,7 @@ export default function ReliefScreen() {
         </View>
 
         {/* Caring Medical Banner (Static Red-Flag Guidance) */}
-        <Pressable
+        <FocusablePressable
           accessibilityRole="button"
           accessibilityLabel="When to see a doctor for period pain"
           onPress={() => setDoctorModalOpen(true)}
@@ -273,6 +304,8 @@ export default function ReliefScreen() {
               styles.doctorIconCircle,
               doctorBanner.emphasized && { backgroundColor: palette.primary },
             ]}
+            accessible={false}
+            importantForAccessibility="no-hide-descendants"
           >
             <MaterialIcons
               name="favorite"
@@ -291,7 +324,7 @@ export default function ReliefScreen() {
                 'Consult a doctor for severe pain, very heavy bleeding, unexpected missed periods, or pain disrupting daily life.'}
             </Text>
           </View>
-        </Pressable>
+        </FocusablePressable>
 
         <MedicalDisclaimerBanner />
       </ScrollView>
@@ -312,18 +345,25 @@ export default function ReliefScreen() {
         animationType="fade"
         onRequestClose={() => setDoctorModalOpen(false)}
       >
-        <Pressable
-          style={styles.modalBackdrop}
-          onPress={() => setDoctorModalOpen(false)}
-        >
-          <Pressable style={styles.modalCard} onPress={(e) => e.stopPropagation()}>
-            <Text style={[styles.modalTitle, { fontFamily: typography.fontFamily.bold }]}>
+        <View style={styles.modalBackdrop} accessibilityViewIsModal>
+          <Pressable
+            style={StyleSheet.absoluteFill}
+            accessibilityRole="button"
+            accessibilityLabel="Close guidance dialog"
+            onPress={() => setDoctorModalOpen(false)}
+          />
+          <View style={styles.modalCard}>
+            <Text
+              ref={doctorModalTitleRef}
+              accessibilityRole="header"
+              style={[styles.modalTitle, { fontFamily: typography.fontFamily.bold }]}
+            >
               When to check in with a doctor
             </Text>
             <Text style={[styles.modalBody, { fontFamily: typography.fontFamily.regular }]}>
               {reliefContent.medicalNote}
             </Text>
-            <Pressable
+            <FocusablePressable
               accessibilityRole="button"
               accessibilityLabel="Close guidance"
               onPress={() => setDoctorModalOpen(false)}
@@ -332,9 +372,9 @@ export default function ReliefScreen() {
               <Text style={[styles.modalBtnText, { fontFamily: typography.fontFamily.bold }]}>
                 Got it
               </Text>
-            </Pressable>
-          </Pressable>
-        </Pressable>
+            </FocusablePressable>
+          </View>
+        </View>
       </Modal>
     </SafeAreaView>
   );
@@ -558,11 +598,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 14,
     borderWidth: 1,
-    borderColor: 'rgba(222, 191, 194, 0.45)',
+    borderColor: palette.outline,
   },
   doctorBannerEmphasized: {
     backgroundColor: palette.primaryFixed,
-    borderColor: palette.rose,
+    borderColor: palette.primary,
   },
   doctorIconCircle: {
     width: 48,
@@ -586,7 +626,7 @@ const styles = StyleSheet.create({
   },
   modalBackdrop: {
     flex: 1,
-    backgroundColor: 'rgba(59, 42, 46, 0.36)',
+    backgroundColor: palette.backdrop,
     justifyContent: 'center',
     padding: spacing.margin,
   },

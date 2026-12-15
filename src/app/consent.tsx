@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import {
-  Pressable,
   ScrollView,
   StyleSheet,
   Text,
@@ -10,6 +9,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialIcons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import * as Haptics from 'expo-haptics';
+import { FocusablePressable } from '../components/FocusablePressable';
 import { RoseSwitch } from '../components/RoseSwitch';
 import { POLICY_WHAT_CHANGED } from '../content/legal';
 import { CURRENT_POLICY_VERSION } from '../lib/storage';
@@ -53,7 +53,7 @@ export default function ConsentScreen() {
       >
         <View style={styles.headerBlock}>
           <View style={styles.badge}>
-            <MaterialIcons name="lock" size={16} color={palette.primary} />
+            <MaterialIcons name="lock" size={16} color={palette.primary} importantForAccessibility="no-hide-descendants" />
             <Text
               style={[
                 styles.badgeText,
@@ -64,6 +64,7 @@ export default function ConsentScreen() {
             </Text>
           </View>
           <Text
+            accessibilityRole="header"
             style={[styles.heading, { fontFamily: typography.fontFamily.bold }]}
           >
             {isPolicyUpdate
@@ -78,6 +79,7 @@ export default function ConsentScreen() {
           {isPolicyUpdate && (
             <View style={styles.updateBox}>
               <Text
+                accessibilityRole="header"
                 style={[
                   styles.updateTitle,
                   { fontFamily: typography.fontFamily.bold },
@@ -110,6 +112,7 @@ export default function ConsentScreen() {
                 Required for app features
               </Text>
               <Text
+                accessibilityRole="header"
                 style={[
                   styles.cardTitle,
                   { fontFamily: typography.fontFamily.bold },
@@ -144,6 +147,7 @@ export default function ConsentScreen() {
                 Optional
               </Text>
               <Text
+                accessibilityRole="header"
                 style={[
                   styles.cardTitle,
                   { fontFamily: typography.fontFamily.bold },
@@ -178,6 +182,7 @@ export default function ConsentScreen() {
                 Optional
               </Text>
               <Text
+                accessibilityRole="header"
                 style={[
                   styles.cardTitle,
                   { fontFamily: typography.fontFamily.bold },
@@ -206,7 +211,7 @@ export default function ConsentScreen() {
 
         {/* Zero analytics disclosure */}
         <View style={styles.sageBox}>
-          <MaterialIcons name="eco" size={20} color={palette.tertiary} />
+          <MaterialIcons name="eco" size={20} color={palette.tertiary} importantForAccessibility="no-hide-descendants" />
           <Text
             style={[
               styles.sageText,
@@ -220,6 +225,7 @@ export default function ConsentScreen() {
         {/* Legal documents prior to consent */}
         <View style={styles.legalLinksCard}>
           <Text
+            accessibilityRole="header"
             style={[
               styles.legalHeading,
               { fontFamily: typography.fontFamily.bold },
@@ -228,7 +234,7 @@ export default function ConsentScreen() {
             Read our policies before continuing
           </Text>
           <View style={styles.legalRow}>
-            <Pressable
+            <FocusablePressable
               accessibilityRole="button"
               accessibilityLabel="Read Privacy Policy"
               onPress={() => router.push('/privacy-policy')}
@@ -242,8 +248,8 @@ export default function ConsentScreen() {
               >
                 Privacy Policy
               </Text>
-            </Pressable>
-            <Pressable
+            </FocusablePressable>
+            <FocusablePressable
               accessibilityRole="button"
               accessibilityLabel="Read Terms of Service"
               onPress={() => router.push('/terms')}
@@ -257,8 +263,8 @@ export default function ConsentScreen() {
               >
                 Terms of Service
               </Text>
-            </Pressable>
-            <Pressable
+            </FocusablePressable>
+            <FocusablePressable
               accessibilityRole="button"
               accessibilityLabel="Read Medical Disclaimer"
               onPress={() => router.push('/medical-disclaimer')}
@@ -272,11 +278,11 @@ export default function ConsentScreen() {
               >
                 Medical Disclaimer
               </Text>
-            </Pressable>
+            </FocusablePressable>
           </View>
         </View>
 
-        <Pressable
+        <FocusablePressable
           accessibilityRole="button"
           accessibilityLabel="Continue with selected privacy preferences"
           accessibilityState={{ disabled: !coreAccepted || submitting }}
@@ -290,6 +296,7 @@ export default function ConsentScreen() {
           <Text
             style={[
               styles.ctaText,
+              (!coreAccepted || submitting) && styles.ctaDisabledText,
               { fontFamily: typography.fontFamily.bold },
             ]}
           >
@@ -297,7 +304,7 @@ export default function ConsentScreen() {
               ? 'Continue'
               : 'Turn on Required tracking above to continue'}
           </Text>
-        </Pressable>
+        </FocusablePressable>
       </ScrollView>
     </SafeAreaView>
   );
@@ -393,6 +400,8 @@ const styles = StyleSheet.create({
   },
   ctaDisabled: {
     backgroundColor: palette.surfaceContainerHighest,
+    borderWidth: 1,
+    borderColor: palette.outline,
     shadowOpacity: 0,
     elevation: 0,
   },
@@ -400,6 +409,9 @@ const styles = StyleSheet.create({
     ...typography.labelLg,
     color: palette.onPrimary,
     textAlign: 'center',
+  },
+  ctaDisabledText: {
+    color: palette.onSurfaceVariant,
   },
   updateBox: {
     backgroundColor: palette.primaryFixed,

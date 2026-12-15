@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Linking, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { AccessibilityInfo, Linking, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialIcons } from '@expo/vector-icons';
 import Animated, {
@@ -11,11 +11,13 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
+import { FocusablePressable } from '../../components/FocusablePressable';
 import { MedicalDisclaimerBanner } from '../../components/MedicalDisclaimerBanner';
 import { TopBar } from '../../components/TopBar';
 import { MoodTrendChart } from '../../features/mood/MoodTrendChart';
 import { MoodId } from '../../lib/storage';
 import { useFlowlyStore } from '../../lib/store';
+import { useModalFocus } from '../../lib/useModalFocus';
 import { usePhase } from '../../lib/usePhase';
 import moodContent from '../../content/mood.json';
 import { palette, radii, shadows, spacing, typography } from '../../theme/tokens';
@@ -52,6 +54,7 @@ export default function MoodScreen() {
   const selectedMood = dailyLogs[today]?.mood ?? null;
   const [affirmationIdx, setAffirmationIdx] = useState(0);
   const [helplineOpen, setHelplineOpen] = useState(false);
+  const helplineModalTitleRef = useModalFocus(helplineOpen);
 
   // 2-minute grounding exercise state
   const [groundingActive, setGroundingActive] = useState(false);
@@ -121,7 +124,10 @@ export default function MoodScreen() {
           <Text style={[styles.eyebrow, { fontFamily: typography.fontFamily.semiBold }]}>
             Day {cycleDay} • {accent.label}
           </Text>
-          <Text style={[styles.title, { fontFamily: typography.fontFamily.bold }]}>
+          <Text
+            accessibilityRole="header"
+            style={[styles.title, { fontFamily: typography.fontFamily.bold }]}
+          >
             How is your heart today?
           </Text>
         </View>
@@ -129,7 +135,10 @@ export default function MoodScreen() {
         {/* 1. Quick Mood Check-In Card */}
         <View style={styles.card}>
           <View style={styles.cardTopRow}>
-            <Text style={[styles.cardTitle, { fontFamily: typography.fontFamily.semiBold }]}>
+            <Text
+              accessibilityRole="header"
+              style={[styles.cardTitle, { fontFamily: typography.fontFamily.semiBold }]}
+            >
               Quick mood check-in
             </Text>
             <View style={styles.statusPill}>
@@ -139,11 +148,15 @@ export default function MoodScreen() {
             </View>
           </View>
 
-          <View style={styles.moodGrid} accessibilityRole="radiogroup">
+          <View
+            style={styles.moodGrid}
+            accessibilityRole="radiogroup"
+            accessibilityLabel="Quick mood check-in"
+          >
             {moodContent.moods.map((item) => {
               const isSelected = selectedMood === item.id;
               return (
-                <Pressable
+                <FocusablePressable
                   key={item.id}
                   accessibilityRole="radio"
                   accessibilityLabel={`Mood ${item.label}`}
@@ -158,18 +171,23 @@ export default function MoodScreen() {
                     isSelected && styles.moodChipSelected,
                   ]}
                 >
-                  <Text style={styles.moodEmoji}>{item.emoji}</Text>
+                  <Text
+                    style={styles.moodEmoji}
+                    accessible={false}
+                    importantForAccessibility="no-hide-descendants"
+                  >
+                    {item.emoji}
+                  </Text>
                   <Text
                     style={[
                       styles.moodLabel,
                       { fontFamily: typography.fontFamily.semiBold },
                       isSelected && styles.moodLabelSelected,
                     ]}
-                    numberOfLines={1}
                   >
                     {item.label}
                   </Text>
-                </Pressable>
+                </FocusablePressable>
               );
             })}
           </View>
@@ -181,7 +199,11 @@ export default function MoodScreen() {
         {/* 2. Phase-Aware Insight Card */}
         <View style={[styles.insightCard, { backgroundColor: accent.tint }]}>
           <View style={styles.insightHeader}>
-            <View style={styles.heartCircle}>
+            <View
+              style={styles.heartCircle}
+              accessible={false}
+              importantForAccessibility="no-hide-descendants"
+            >
               <MaterialIcons name="favorite" size={20} color={palette.primary} />
             </View>
             <View style={styles.insightHeaderText}>
@@ -194,6 +216,7 @@ export default function MoodScreen() {
                 Phase-aware insight
               </Text>
               <Text
+                accessibilityRole="header"
                 style={[
                   styles.insightHeading,
                   { color: palette.onSurface, fontFamily: typography.fontFamily.bold },
@@ -220,20 +243,30 @@ export default function MoodScreen() {
               <Text style={[styles.groundingTag, { fontFamily: typography.fontFamily.semiBold }]}>
                 2-minute reset
               </Text>
-              <Text style={[styles.cardTitle, { fontFamily: typography.fontFamily.semiBold }]}>
+              <Text
+                accessibilityRole="header"
+                style={[styles.cardTitle, { fontFamily: typography.fontFamily.semiBold }]}
+              >
                 Gentle grounding breath
               </Text>
             </View>
-            <Animated.View style={[styles.breathCircle, breathCircleStyle]}>
+            <Animated.View
+              style={[styles.breathCircle, breathCircleStyle]}
+              accessible={false}
+              importantForAccessibility="no-hide-descendants"
+            >
               <MaterialIcons name="air" size={22} color={palette.tertiary} />
             </Animated.View>
           </View>
 
-          <Text style={[styles.groundingBody, { fontFamily: typography.fontFamily.regular }]}>
+          <Text
+            accessibilityLiveRegion={groundingActive ? 'polite' : 'none'}
+            style={[styles.groundingBody, { fontFamily: typography.fontFamily.regular }]}
+          >
             {breathText}
           </Text>
 
-          <Pressable
+          <FocusablePressable
             accessibilityRole="button"
             accessibilityLabel={
               groundingActive
@@ -264,22 +297,30 @@ export default function MoodScreen() {
               name="self-improvement"
               size={20}
               color={palette.onTertiaryContainer}
+              importantForAccessibility="no-hide-descendants"
             />
             <Text style={[styles.groundingBtnText, { fontFamily: typography.fontFamily.bold }]}>
               {groundingActive
                 ? `Pause (${mins}:${secs})`
                 : 'Start 2-min grounding'}
             </Text>
-          </Pressable>
+          </FocusablePressable>
         </View>
 
         {/* 4. Affirmations Carousel Card */}
         <View style={styles.affirmationCard}>
           <View style={styles.affirmationTop}>
-            <Text style={[styles.affirmationTag, { fontFamily: typography.fontFamily.semiBold }]}>
+            <Text
+              accessibilityRole="header"
+              style={[styles.affirmationTag, { fontFamily: typography.fontFamily.semiBold }]}
+            >
               Daily affirmation
             </Text>
-            <View style={styles.dotsRow}>
+            <View
+              style={styles.dotsRow}
+              accessible={false}
+              importantForAccessibility="no-hide-descendants"
+            >
               {moodContent.affirmations.map((_, idx) => (
                 <View
                   key={idx}
@@ -300,30 +341,40 @@ export default function MoodScreen() {
             <Text style={[styles.reminderNote, { fontFamily: typography.fontFamily.regular }]}>
               Tap for a warm reminder
             </Text>
-            <Pressable
+            <FocusablePressable
               accessibilityRole="button"
               accessibilityLabel="Cheer me up with next affirmation"
               onPress={() => {
                 Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
-                setAffirmationIdx(
-                  (i) => (i + 1) % moodContent.affirmations.length
+                const nextIdx = (affirmationIdx + 1) % moodContent.affirmations.length;
+                setAffirmationIdx(nextIdx);
+                AccessibilityInfo.announceForAccessibility(
+                  moodContent.affirmations[nextIdx]
                 );
               }}
               style={({ pressed }) => [styles.cheerBtn, pressed && styles.pressed]}
             >
-              <MaterialIcons name="auto-awesome" size={18} color={palette.onPrimary} />
+              <MaterialIcons
+                name="auto-awesome"
+                size={18}
+                color={palette.onPrimary}
+                importantForAccessibility="no-hide-descendants"
+              />
               <Text style={[styles.cheerText, { fontFamily: typography.fontFamily.bold }]}>
                 Cheer me up
               </Text>
-            </Pressable>
+            </FocusablePressable>
           </View>
         </View>
 
         {/* 5. Mood Trend Across Cycle */}
         <View style={styles.card}>
           <View style={styles.chartHeader}>
-            <View>
-              <Text style={[styles.cardTitle, { fontFamily: typography.fontFamily.semiBold }]}>
+            <View style={{ flex: 1 }}>
+              <Text
+                accessibilityRole="header"
+                style={[styles.cardTitle, { fontFamily: typography.fontFamily.semiBold }]}
+              >
                 Mood across your cycle
               </Text>
               <Text style={[styles.chartSub, { fontFamily: typography.fontFamily.regular }]}>
@@ -354,13 +405,18 @@ export default function MoodScreen() {
         </View>
 
         {/* Static Non-Triggered Mental Health Support Link */}
-        <Pressable
+        <FocusablePressable
           accessibilityRole="button"
-          accessibilityLabel="If you are struggling, view mental health support options"
+          accessibilityLabel="If you are struggling, view India national mental health helpline numbers"
           onPress={() => setHelplineOpen(true)}
           style={styles.supportCard}
         >
-          <MaterialIcons name="support-agent" size={22} color={palette.primary} />
+          <MaterialIcons
+            name="support-agent"
+            size={22}
+            color={palette.primary}
+            importantForAccessibility="no-hide-descendants"
+          />
           <View style={styles.supportTextCol}>
             <Text style={[styles.supportTitle, { fontFamily: typography.fontFamily.bold }]}>
               If you&apos;re struggling
@@ -369,8 +425,13 @@ export default function MoodScreen() {
               Flowly is not therapy or mental-health treatment. Tap to see India national mental-health helpline information.
             </Text>
           </View>
-          <MaterialIcons name="chevron-right" size={20} color={palette.primary} />
-        </Pressable>
+          <MaterialIcons
+            name="chevron-right"
+            size={20}
+            color={palette.primary}
+            importantForAccessibility="no-hide-descendants"
+          />
+        </FocusablePressable>
 
         <MedicalDisclaimerBanner />
       </ScrollView>
@@ -381,19 +442,29 @@ export default function MoodScreen() {
         animationType="fade"
         onRequestClose={() => setHelplineOpen(false)}
       >
-        <Pressable
-          style={styles.modalBackdrop}
-          onPress={() => setHelplineOpen(false)}
-        >
-          <Pressable style={styles.modalCard} onPress={(e) => e.stopPropagation()}>
-            <Text style={[styles.modalTitle, { fontFamily: typography.fontFamily.bold }]}>
+        <View style={styles.modalBackdrop} accessibilityViewIsModal>
+          <Pressable
+            style={StyleSheet.absoluteFill}
+            accessibilityRole="button"
+            accessibilityLabel="Close helpline dialog"
+            onPress={() => setHelplineOpen(false)}
+          />
+          <View style={styles.modalCard}>
+            <Text
+              ref={helplineModalTitleRef}
+              accessibilityRole="header"
+              style={[styles.modalTitle, { fontFamily: typography.fontFamily.bold }]}
+            >
               If you&apos;re struggling
             </Text>
             <Text style={[styles.modalBody, { fontFamily: typography.fontFamily.regular }]}>
               Flowly is a personal reflection tool only and does not provide therapy, counseling, or crisis care.
             </Text>
             <View style={styles.helplineBox}>
-              <Text style={[styles.helplineTitle, { fontFamily: typography.fontFamily.bold }]}>
+              <Text
+                accessibilityRole="header"
+                style={[styles.helplineTitle, { fontFamily: typography.fontFamily.bold }]}
+              >
                 India National Mental Health Helpline (Tele-MANAS)
               </Text>
               <Text style={[styles.helplineSub, { fontFamily: typography.fontFamily.regular }]}>
@@ -401,14 +472,20 @@ export default function MoodScreen() {
               </Text>
               <View style={styles.helplineLinksCol}>
                 {INDIA_MENTAL_HEALTH_HELPLINES.map((item) => (
-                  <Pressable
+                  <FocusablePressable
                     key={item.telUri}
                     accessibilityRole="button"
-                    accessibilityLabel={`Call ${item.label} at ${item.numberDisplay}`}
+                    accessibilityLabel={`Call ${item.label} at ${item.numberDisplay}. Opens phone dialer.`}
+                    accessibilityHint="Opens your phone dialer"
                     onPress={() => Linking.openURL(item.telUri).catch(() => {})}
                     style={styles.helplineCallBtn}
                   >
-                    <MaterialIcons name="call" size={18} color={palette.primary} />
+                    <MaterialIcons
+                      name="call"
+                      size={18}
+                      color={palette.primary}
+                      importantForAccessibility="no-hide-descendants"
+                    />
                     <View style={styles.helplineBtnTextCol}>
                       <Text style={[styles.helplineBtnLabel, { fontFamily: typography.fontFamily.semiBold }]}>
                         {item.label}
@@ -417,11 +494,11 @@ export default function MoodScreen() {
                         {item.numberDisplay}
                       </Text>
                     </View>
-                  </Pressable>
+                  </FocusablePressable>
                 ))}
               </View>
             </View>
-            <Pressable
+            <FocusablePressable
               accessibilityRole="button"
               accessibilityLabel="Close helpline dialog"
               onPress={() => setHelplineOpen(false)}
@@ -430,9 +507,9 @@ export default function MoodScreen() {
               <Text style={[styles.modalCloseText, { fontFamily: typography.fontFamily.bold }]}>
                 Close
               </Text>
-            </Pressable>
-          </Pressable>
-        </Pressable>
+            </FocusablePressable>
+          </View>
+        </View>
       </Modal>
     </SafeAreaView>
   );
@@ -489,13 +566,17 @@ const styles = StyleSheet.create({
   },
   moodGrid: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: 6,
   },
   moodChip: {
-    flex: 1,
+    flexGrow: 1,
+    minWidth: '18%',
     minHeight: 68,
     borderRadius: radii.full,
     backgroundColor: palette.surfaceContainerLow,
+    borderWidth: 1,
+    borderColor: palette.outline,
     alignItems: 'center',
     justifyContent: 'center',
     paddingVertical: 10,
@@ -513,6 +594,7 @@ const styles = StyleSheet.create({
   moodLabel: {
     ...typography.labelSm,
     color: palette.onSurfaceVariant,
+    textAlign: 'center',
   },
   moodLabelSelected: {
     color: palette.onSecondaryFixedVariant,
@@ -595,7 +677,7 @@ const styles = StyleSheet.create({
     padding: spacing.lg,
     gap: spacing.md,
     borderWidth: 1,
-    borderColor: 'rgba(222, 191, 194, 0.45)',
+    borderColor: palette.outline,
     ...shadows.soft,
   },
   affirmationTop: {
@@ -701,7 +783,7 @@ const styles = StyleSheet.create({
   },
   modalBackdrop: {
     flex: 1,
-    backgroundColor: 'rgba(59, 42, 46, 0.36)',
+    backgroundColor: palette.backdrop,
     justifyContent: 'center',
     padding: spacing.margin,
   },

@@ -10,7 +10,9 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialIcons } from '@expo/vector-icons';
 import { router } from 'expo-router';
+import { FocusablePressable } from '../components/FocusablePressable';
 import { useFlowlyStore } from '../lib/store';
+import { useModalFocus } from '../lib/useModalFocus';
 import { palette, radii, shadows, spacing, typography } from '../theme/tokens';
 
 export default function RecoveryScreen() {
@@ -24,6 +26,7 @@ export default function RecoveryScreen() {
   const [retrying, setRetrying] = useState(false);
   const [confirmEraseOpen, setConfirmEraseOpen] = useState(false);
   const [erasing, setErasing] = useState(false);
+  const modalTitleRef = useModalFocus(confirmEraseOpen);
 
   const handleTryAgain = async () => {
     if (retrying) return;
@@ -67,10 +70,17 @@ export default function RecoveryScreen() {
         showsVerticalScrollIndicator={false}
       >
         <View style={styles.card}>
-          <View style={styles.iconCircle}>
+          <View
+            style={styles.iconCircle}
+            accessible={false}
+            importantForAccessibility="no-hide-descendants"
+          >
             <MaterialIcons name="lock-outline" size={28} color={palette.primary} />
           </View>
-          <Text style={[styles.title, { fontFamily: typography.fontFamily.bold }]}>
+          <Text
+            accessibilityRole="header"
+            style={[styles.title, { fontFamily: typography.fontFamily.bold }]}
+          >
             Unable to read your local data
           </Text>
           <Text style={[styles.body, { fontFamily: typography.fontFamily.regular }]}>
@@ -81,34 +91,35 @@ export default function RecoveryScreen() {
           </Text>
 
           <View style={styles.actions}>
-            <Pressable
+            <FocusablePressable
               accessibilityRole="button"
               accessibilityLabel="Try again to decrypt local data"
+              accessibilityState={{ disabled: retrying }}
               onPress={handleTryAgain}
               disabled={retrying}
               style={styles.primaryBtn}
             >
-              <MaterialIcons name="refresh" size={20} color={palette.onPrimary} />
+              <MaterialIcons name="refresh" size={20} color={palette.onPrimary} importantForAccessibility="no-hide-descendants" />
               <Text
                 style={[styles.primaryText, { fontFamily: typography.fontFamily.bold }]}
               >
                 {retrying ? 'Checking...' : 'Try again'}
               </Text>
-            </Pressable>
+            </FocusablePressable>
 
-            <Pressable
+            <FocusablePressable
               accessibilityRole="button"
               accessibilityLabel="Erase unreadable data and start fresh"
               onPress={() => setConfirmEraseOpen(true)}
               style={styles.dangerBtn}
             >
-              <MaterialIcons name="delete-forever" size={20} color={palette.error} />
+              <MaterialIcons name="delete-forever" size={20} color={palette.error} importantForAccessibility="no-hide-descendants" />
               <Text
                 style={[styles.dangerText, { fontFamily: typography.fontFamily.bold }]}
               >
                 Erase and start fresh
               </Text>
-            </Pressable>
+            </FocusablePressable>
           </View>
         </View>
       </ScrollView>
@@ -119,56 +130,61 @@ export default function RecoveryScreen() {
         animationType="fade"
         onRequestClose={() => setConfirmEraseOpen(false)}
       >
-        <Pressable
-          style={styles.modalBackdrop}
-          onPress={() => setConfirmEraseOpen(false)}
-        >
+        <View style={styles.modalBackdrop} accessibilityViewIsModal>
           <Pressable
-            style={styles.modalCard}
-            onPress={(e) => e.stopPropagation()}
-          >
-            <Text
-              style={[styles.modalTitle, { fontFamily: typography.fontFamily.bold }]}
-            >
-              Erase unreadable local data?
-            </Text>
-            <Text
-              style={[styles.modalBody, { fontFamily: typography.fontFamily.regular }]}
-            >
-              This permanently deletes the unreadable local data and local encryption key on this device so you can start fresh. Unless you previously backed up an export or synced account, local entries cannot be recovered.
-            </Text>
-            <View style={styles.modalActions}>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Cancel erase"
-                onPress={() => setConfirmEraseOpen(false)}
-                style={styles.cancelBtn}
+            style={StyleSheet.absoluteFill}
+            accessibilityRole="button"
+            accessibilityLabel="Cancel erase dialog"
+            onPress={() => setConfirmEraseOpen(false)}
+          />
+          <ScrollView contentContainerStyle={styles.modalScrollWrap} showsVerticalScrollIndicator={false}>
+            <View style={styles.modalCard}>
+              <Text
+                ref={modalTitleRef}
+                accessibilityRole="header"
+                style={[styles.modalTitle, { fontFamily: typography.fontFamily.bold }]}
               >
-                <Text
-                  style={[styles.cancelText, { fontFamily: typography.fontFamily.bold }]}
-                >
-                  Cancel
-                </Text>
-              </Pressable>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Confirm erase and start fresh"
-                onPress={handleConfirmErase}
-                disabled={erasing}
-                style={styles.confirmEraseBtn}
+                Erase unreadable local data?
+              </Text>
+              <Text
+                style={[styles.modalBody, { fontFamily: typography.fontFamily.regular }]}
               >
-                <Text
-                  style={[
-                    styles.confirmEraseText,
-                    { fontFamily: typography.fontFamily.bold },
-                  ]}
+                This permanently deletes the unreadable local data and local encryption key on this device so you can start fresh. Unless you previously backed up an export or synced account, local entries cannot be recovered.
+              </Text>
+              <View style={styles.modalActions}>
+                <FocusablePressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Cancel erase"
+                  onPress={() => setConfirmEraseOpen(false)}
+                  style={styles.cancelBtn}
                 >
-                  {erasing ? 'Erasing...' : 'Erase everything'}
-                </Text>
-              </Pressable>
+                  <Text
+                    style={[styles.cancelText, { fontFamily: typography.fontFamily.bold }]}
+                  >
+                    Cancel
+                  </Text>
+                </FocusablePressable>
+                <FocusablePressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Confirm erase and start fresh"
+                  accessibilityState={{ disabled: erasing }}
+                  onPress={handleConfirmErase}
+                  disabled={erasing}
+                  style={styles.confirmEraseBtn}
+                >
+                  <Text
+                    style={[
+                      styles.confirmEraseText,
+                      { fontFamily: typography.fontFamily.bold },
+                    ]}
+                  >
+                    {erasing ? 'Erasing...' : 'Erase everything'}
+                  </Text>
+                </FocusablePressable>
+              </View>
             </View>
-          </Pressable>
-        </Pressable>
+          </ScrollView>
+        </View>
       </Modal>
     </SafeAreaView>
   );
@@ -241,9 +257,13 @@ const styles = StyleSheet.create({
   },
   modalBackdrop: {
     flex: 1,
-    backgroundColor: 'rgba(59, 42, 46, 0.45)',
+    backgroundColor: palette.backdrop,
     justifyContent: 'center',
     padding: spacing.margin,
+  },
+  modalScrollWrap: {
+    flexGrow: 1,
+    justifyContent: 'center',
   },
   modalCard: {
     backgroundColor: palette.surfaceContainerLowest,
@@ -263,6 +283,7 @@ const styles = StyleSheet.create({
   },
   modalActions: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: 10,
   },
   cancelBtn: {

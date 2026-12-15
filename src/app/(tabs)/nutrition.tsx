@@ -1,8 +1,9 @@
 import React from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { PixelRatio, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialIcons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
+import { FocusablePressable } from '../../components/FocusablePressable';
 import {
   BotanicalIllustration,
   IllustrationKind,
@@ -19,6 +20,7 @@ export default function NutritionScreen() {
   const showFertileWindow = useFlowlyStore((s) => s.showFertileWindow);
   const completedSwaps = useFlowlyStore((s) => s.completedSwaps);
   const toggleCravingSwap = useFlowlyStore((s) => s.toggleCravingSwap);
+  const stackColumns = PixelRatio.getFontScale() >= 1.35;
 
   const phaseData = nutritionContent.phases[phase];
 
@@ -37,16 +39,20 @@ export default function NutritionScreen() {
               styles.decorCircleTopRight,
               { backgroundColor: accent.accent, opacity: 0.22 },
             ]}
+            accessible={false}
+            importantForAccessibility="no-hide-descendants"
           />
           <View
             style={[
               styles.decorCircleBottomLeft,
               { backgroundColor: palette.primaryFixed, opacity: 0.5 },
             ]}
+            accessible={false}
+            importantForAccessibility="no-hide-descendants"
           />
 
           <View style={styles.phaseBadge}>
-            <MaterialIcons name="eco" size={15} color={accent.accentDeep} />
+            <MaterialIcons name="eco" size={15} color={accent.accentDeep} importantForAccessibility="no-hide-descendants" />
             <Text
               style={[
                 styles.phaseBadgeText,
@@ -60,7 +66,10 @@ export default function NutritionScreen() {
             </Text>
           </View>
 
-          <Text style={[styles.heroTitle, { fontFamily: typography.fontFamily.bold }]}>
+          <Text
+            accessibilityRole="header"
+            style={[styles.heroTitle, { fontFamily: typography.fontFamily.bold }]}
+          >
             {phaseData.headline}
           </Text>
           <Text
@@ -74,22 +83,33 @@ export default function NutritionScreen() {
         </View>
 
         {/* Two-column Guidance Cards */}
-        <View style={styles.twoCol}>
+        <View style={[styles.twoCol, stackColumns && styles.twoColStacked]}>
           <View style={[styles.guideCard, styles.guideCardSage]}>
-            <View style={styles.guideIconSage}>
+            <View
+              style={styles.guideIconSage}
+              accessible={false}
+              importantForAccessibility="no-hide-descendants"
+            >
               <MaterialIcons
                 name="eco"
                 size={20}
                 color={palette.onTertiaryFixedVariant}
               />
             </View>
-            <Text style={[styles.guideHeading, { fontFamily: typography.fontFamily.bold }]}>
+            <Text
+              accessibilityRole="header"
+              style={[styles.guideHeading, { fontFamily: typography.fontFamily.bold }]}
+            >
               Eat more of
             </Text>
             <View style={styles.bulletList}>
               {phaseData.eatMore.map((item, idx) => (
                 <View key={idx} style={styles.bulletRow}>
-                  <View style={[styles.bulletDot, { backgroundColor: palette.tertiary }]} />
+                  <View
+                    style={[styles.bulletDot, { backgroundColor: palette.tertiary }]}
+                    accessible={false}
+                    importantForAccessibility="no-hide-descendants"
+                  />
                   <Text style={[styles.bulletText, { fontFamily: typography.fontFamily.regular }]}>
                     {item}
                   </Text>
@@ -99,10 +119,17 @@ export default function NutritionScreen() {
           </View>
 
           <View style={[styles.guideCard, styles.guideCardRose]}>
-            <View style={styles.guideIconRose}>
+            <View
+              style={styles.guideIconRose}
+              accessible={false}
+              importantForAccessibility="no-hide-descendants"
+            >
               <MaterialIcons name="local-cafe" size={20} color={palette.primary} />
             </View>
-            <Text style={[styles.guideHeading, { fontFamily: typography.fontFamily.bold }]}>
+            <Text
+              accessibilityRole="header"
+              style={[styles.guideHeading, { fontFamily: typography.fontFamily.bold }]}
+            >
               Go easy on
             </Text>
             <View style={styles.bulletList}>
@@ -113,6 +140,8 @@ export default function NutritionScreen() {
                       styles.bulletDot,
                       { backgroundColor: palette.secondaryContainer },
                     ]}
+                    accessible={false}
+                    importantForAccessibility="no-hide-descendants"
                   />
                   <Text style={[styles.bulletText, { fontFamily: typography.fontFamily.regular }]}>
                     {item}
@@ -127,14 +156,21 @@ export default function NutritionScreen() {
         <View style={styles.card}>
           <View style={styles.cardHeader}>
             <View style={styles.cardHeaderLeft}>
-              <Text style={[styles.cardTitle, { fontFamily: typography.fontFamily.bold }]}>
+              <Text
+                accessibilityRole="header"
+                style={[styles.cardTitle, { fontFamily: typography.fontFamily.bold }]}
+              >
                 Craving Swaps
               </Text>
               <Text style={[styles.cardSub, { fontFamily: typography.fontFamily.regular }]}>
                 Gentle comfort-food ideas for {phase} cravings
               </Text>
             </View>
-            <View style={styles.heartBadge}>
+            <View
+              style={styles.heartBadge}
+              accessible={false}
+              importantForAccessibility="no-hide-descendants"
+            >
               <MaterialIcons name="favorite" size={20} color={palette.secondary} />
             </View>
           </View>
@@ -143,7 +179,7 @@ export default function NutritionScreen() {
             {phaseData.cravingSwaps.map((swap) => {
               const checked = completedSwaps.includes(swap.id);
               return (
-                <Pressable
+                <FocusablePressable
                   key={swap.id}
                   accessibilityRole="checkbox"
                   accessibilityLabel={`${swap.craving} ${swap.swap}`}
@@ -166,8 +202,9 @@ export default function NutritionScreen() {
                     name={checked ? 'check-circle' : 'radio-button-unchecked'}
                     size={24}
                     color={checked ? palette.primary : palette.onSurfaceVariant}
+                    importantForAccessibility="no-hide-descendants"
                   />
-                </Pressable>
+                </FocusablePressable>
               );
             })}
           </View>
@@ -177,7 +214,10 @@ export default function NutritionScreen() {
         <View style={styles.card}>
           <View style={styles.cardHeader}>
             <View style={styles.cardHeaderLeft}>
-              <Text style={[styles.cardTitle, { fontFamily: typography.fontFamily.bold }]}>
+              <Text
+                accessibilityRole="header"
+                style={[styles.cardTitle, { fontFamily: typography.fontFamily.bold }]}
+              >
                 Today&apos;s Nourishing Meals
               </Text>
               <Text style={[styles.cardSub, { fontFamily: typography.fontFamily.regular }]}>
@@ -300,6 +340,9 @@ const styles = StyleSheet.create({
   twoCol: {
     flexDirection: 'row',
     gap: 12,
+  },
+  twoColStacked: {
+    flexDirection: 'column',
   },
   guideCard: {
     flex: 1,

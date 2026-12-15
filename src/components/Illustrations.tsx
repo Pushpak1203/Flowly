@@ -27,7 +27,11 @@ export function BotanicalIllustration({
   switch (kind) {
     case 'welcome':
       return (
-        <View style={[styles.frame, { width, height, backgroundColor: palette.surfaceContainerLow }]}>
+        <View
+          accessible={false}
+          importantForAccessibility="no-hide-descendants"
+          style={[styles.frame, { width, height, backgroundColor: palette.surfaceContainerLow }]}
+        >
           <Svg width={width} height={height} viewBox="0 0 160 128">
             <Rect width="160" height="128" rx="28" fill={palette.surfaceContainerLow} />
             <Circle cx="38" cy="36" r="28" fill={palette.peach} opacity={0.65} />
@@ -80,7 +84,11 @@ export function BotanicalIllustration({
 
     case 'yoga':
       return (
-        <View style={[styles.frame, { width, height, backgroundColor: palette.surfaceContainerLow }]}>
+        <View
+          accessible={false}
+          importantForAccessibility="no-hide-descendants"
+          style={[styles.frame, { width, height, backgroundColor: palette.surfaceContainerLow }]}
+        >
           <Svg width={width} height={height} viewBox="0 0 80 80">
             <Rect width="80" height="80" rx="16" fill={palette.surfaceContainerLow} />
             <Circle cx="40" cy="40" r="28" fill={palette.peach} opacity={0.55} />
@@ -104,7 +112,11 @@ export function BotanicalIllustration({
 
     case 'heat':
       return (
-        <View style={[styles.frame, { width, height, backgroundColor: palette.secondaryFixed }]}>
+        <View
+          accessible={false}
+          importantForAccessibility="no-hide-descendants"
+          style={[styles.frame, { width, height, backgroundColor: palette.secondaryFixed }]}
+        >
           <Svg width={width} height={height} viewBox="0 0 80 80">
             <Rect width="80" height="80" rx="16" fill={palette.secondaryFixed} />
             <Circle cx="40" cy="42" r="26" fill={palette.peach} opacity={0.85} />
@@ -124,7 +136,11 @@ export function BotanicalIllustration({
 
     case 'breathing':
       return (
-        <View style={[styles.frame, { width, height, backgroundColor: palette.tertiaryFixed }]}>
+        <View
+          accessible={false}
+          importantForAccessibility="no-hide-descendants"
+          style={[styles.frame, { width, height, backgroundColor: palette.tertiaryFixed }]}
+        >
           <Svg width={width} height={height} viewBox="0 0 80 80">
             <Rect width="80" height="80" rx="16" fill={palette.tertiaryFixed} opacity={0.55} />
             <Circle cx="40" cy="40" r="26" fill={palette.sage} opacity={0.35} />
@@ -143,7 +159,11 @@ export function BotanicalIllustration({
 
     case 'soundscape':
       return (
-        <View style={[styles.frame, { width, height, backgroundColor: palette.primaryFixed }]}>
+        <View
+          accessible={false}
+          importantForAccessibility="no-hide-descendants"
+          style={[styles.frame, { width, height, backgroundColor: palette.primaryFixed }]}
+        >
           <Svg width={width} height={height} viewBox="0 0 80 80">
             <Rect width="80" height="80" rx="16" fill={palette.primaryFixed} />
             <Circle cx="40" cy="36" r="22" fill={palette.peach} opacity={0.8} />
@@ -162,7 +182,11 @@ export function BotanicalIllustration({
 
     case 'porridge':
       return (
-        <View style={[styles.frame, { width, height, backgroundColor: palette.peach }]}>
+        <View
+          accessible={false}
+          importantForAccessibility="no-hide-descendants"
+          style={[styles.frame, { width, height, backgroundColor: palette.peach }]}
+        >
           <Svg width={width} height={height} viewBox="0 0 80 80">
             <Rect width="80" height="80" rx="16" fill={palette.peach} opacity={0.65} />
             <Circle cx="40" cy="42" r="26" fill={palette.surfaceContainerLowest} />
@@ -177,7 +201,11 @@ export function BotanicalIllustration({
 
     case 'bowl':
       return (
-        <View style={[styles.frame, { width, height, backgroundColor: palette.tertiaryFixed }]}>
+        <View
+          accessible={false}
+          importantForAccessibility="no-hide-descendants"
+          style={[styles.frame, { width, height, backgroundColor: palette.tertiaryFixed }]}
+        >
           <Svg width={width} height={height} viewBox="0 0 80 80">
             <Rect width="80" height="80" rx="16" fill={palette.tertiaryFixed} opacity={0.55} />
             <Circle cx="40" cy="42" r="26" fill={palette.surfaceContainerLowest} />
@@ -191,7 +219,11 @@ export function BotanicalIllustration({
 
     case 'dinner':
       return (
-        <View style={[styles.frame, { width, height, backgroundColor: palette.primaryFixed }]}>
+        <View
+          accessible={false}
+          importantForAccessibility="no-hide-descendants"
+          style={[styles.frame, { width, height, backgroundColor: palette.primaryFixed }]}
+        >
           <Svg width={width} height={height} viewBox="0 0 80 80">
             <Rect width="80" height="80" rx="16" fill={palette.primaryFixed} opacity={0.75} />
             <Circle cx="40" cy="42" r="26" fill={palette.surfaceContainerLowest} />

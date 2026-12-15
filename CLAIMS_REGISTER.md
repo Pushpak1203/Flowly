@@ -33,6 +33,7 @@ Every user-facing health, prediction, safety, privacy, and security claim across
 | `"Zero backend, zero accounts, zero analytics: ... AsyncStorage (@flowly/state/v1)"` (before Phase 3) | `README.md:5` (prior) | Privacy | Stale after v2 encryption & optional sync backend | **reword** (updated in Phase 3) |
 | `"Estimates only. Not a medical device, contraception, or diagnosis. See a doctor for severe pain or irregular cycles."` | `src/content/legal.ts:21-22` | Prediction / Safety | Direct product scope & legal disclaimer | **keep** |
 | `"Flowly does not ask for or verify the user's age. Users of any age may use the app; menstrual health data is sensitive."` + on-device default / deletion contact | `src/content/legal.ts:32-40`; `src/app/consent.tsx`; `src/lib/storage.ts` | Privacy | Verified: zero age gate, zero DOB collection, local default, opt-in sync deletion (`DELETE /v1/account`) | **keep** |
+| `"Designed to meet WCAG 2.2 AA"` (decision row — **do NOT state `"WCAG AA compliant"` in app, legal docs, or store copy**) | Pending (`ACCESSIBILITY_CHECKLIST.md`) | Accessibility | Automated contrast & RNTL audits pass, **unverified** until physical Android TalkBack + 200% scale + reduce-motion manual checklist passes | **unverified** (needs manual verification per `ACCESSIBILITY_CHECKLIST.md`) |
 
 ---
 

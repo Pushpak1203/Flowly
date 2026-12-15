@@ -1,11 +1,12 @@
 import React, { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialIcons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { format } from 'date-fns';
 import * as Haptics from 'expo-haptics';
 import { CycleRing } from '../../components/CycleRing';
+import { FocusablePressable } from '../../components/FocusablePressable';
 import { MedicalDisclaimerBanner } from '../../components/MedicalDisclaimerBanner';
 import { TopBar } from '../../components/TopBar';
 import { DayLogBottomSheet } from '../../features/tracking/DayLogBottomSheet';
@@ -162,7 +163,13 @@ export default function HomeScreen() {
               {renderPredictionHeadline()}
             </Text>
 
-            <View style={styles.progressTrack}>
+            <View
+              style={styles.progressTrack}
+              accessible
+              accessibilityRole="progressbar"
+              accessibilityLabel={`Cycle progress, day ${cycleDay} of ${cycleLength}`}
+              accessibilityValue={{ min: 1, max: cycleLength, now: cycleDay }}
+            >
               <View
                 style={[
                   styles.progressFill,
@@ -171,6 +178,8 @@ export default function HomeScreen() {
                     backgroundColor: accent.ringColor,
                   },
                 ]}
+                accessible={false}
+                importantForAccessibility="no-hide-descendants"
               />
             </View>
 
@@ -237,6 +246,7 @@ export default function HomeScreen() {
                 <MaterialIcons name="wb-sunny" size={18} color={accent.accentDeep} />
               </View>
               <Text
+                accessibilityRole="header"
                 style={[
                   styles.tipTitle,
                   { fontFamily: typography.fontFamily.semiBold },
@@ -267,6 +277,7 @@ export default function HomeScreen() {
         {/* Quick log row */}
         <View style={styles.quickLogSection}>
           <Text
+            accessibilityRole="header"
             style={[
               styles.quickLogHeading,
               { fontFamily: typography.fontFamily.semiBold },
@@ -275,16 +286,16 @@ export default function HomeScreen() {
             Quick log
           </Text>
           <View style={styles.quickLogRow}>
-            <Pressable
+            <FocusablePressable
               accessibilityRole="button"
-              accessibilityLabel="Quick log flow"
+              accessibilityLabel={`Quick log flow${todayLog?.flow ? `, currently ${todayLog.flow}` : ''}`}
               onPress={() => setSheetOpen(true)}
               style={[
                 styles.quickPill,
                 Boolean(todayLog?.flow) && styles.quickPillActive,
               ]}
             >
-              <MaterialIcons name="water-drop" size={18} color={palette.primary} />
+              <MaterialIcons name="water-drop" size={18} color={palette.primary} importantForAccessibility="no-hide-descendants" />
               <Text
                 style={[
                   styles.quickLabel,
@@ -293,18 +304,18 @@ export default function HomeScreen() {
               >
                 {todayLog?.flow ? todayLog.flow : 'Flow'}
               </Text>
-            </Pressable>
+            </FocusablePressable>
 
-            <Pressable
+            <FocusablePressable
               accessibilityRole="button"
-              accessibilityLabel="Quick log pain and open relief toolkit"
+              accessibilityLabel={`Quick log pain and open relief toolkit${typeof todayLog?.painLevel === 'number' ? `, current pain ${todayLog.painLevel}` : ''}`}
               onPress={() => router.push('/(tabs)/relief')}
               style={[
                 styles.quickPill,
                 typeof todayLog?.painLevel === 'number' && styles.quickPillActive,
               ]}
             >
-              <MaterialIcons name="healing" size={18} color={palette.secondary} />
+              <MaterialIcons name="healing" size={18} color={palette.secondary} importantForAccessibility="no-hide-descendants" />
               <Text
                 style={[
                   styles.quickLabel,
@@ -315,18 +326,18 @@ export default function HomeScreen() {
                   ? `Pain ${todayLog.painLevel}`
                   : 'Pain'}
               </Text>
-            </Pressable>
+            </FocusablePressable>
 
-            <Pressable
+            <FocusablePressable
               accessibilityRole="button"
-              accessibilityLabel="Quick log mood"
+              accessibilityLabel={`Quick log mood${todayLog?.mood ? `, currently ${todayLog.mood}` : ''}`}
               onPress={() => router.push('/(tabs)/mood')}
               style={[
                 styles.quickPill,
                 Boolean(todayLog?.mood) && styles.quickPillActive,
               ]}
             >
-              <MaterialIcons name="mood" size={18} color={palette.tertiary} />
+              <MaterialIcons name="mood" size={18} color={palette.tertiary} importantForAccessibility="no-hide-descendants" />
               <Text
                 style={[
                   styles.quickLabel,
@@ -335,12 +346,12 @@ export default function HomeScreen() {
               >
                 {todayLog?.mood ? todayLog.mood : 'Mood'}
               </Text>
-            </Pressable>
+            </FocusablePressable>
           </View>
         </View>
 
         {/* Primary Period CTA */}
-        <Pressable
+        <FocusablePressable
           accessibilityRole="button"
           accessibilityLabel={
             isCurrentlyOnPeriod ? 'Log period ended' : 'Log period started'
@@ -361,6 +372,7 @@ export default function HomeScreen() {
                 ? palette.onSecondaryFixedVariant
                 : palette.onPrimary
             }
+            importantForAccessibility="no-hide-descendants"
           />
           <Text
             style={[
@@ -375,13 +387,16 @@ export default function HomeScreen() {
           >
             {isCurrentlyOnPeriod ? 'Log period ended' : 'Log period started'}
           </Text>
-        </Pressable>
+        </FocusablePressable>
 
         {/* Static When to See a Doctor Red-Flag Guidance */}
         <View style={styles.redFlagCard}>
-          <MaterialIcons name="health-and-safety" size={20} color={palette.primary} />
+          <MaterialIcons name="health-and-safety" size={20} color={palette.primary} importantForAccessibility="no-hide-descendants" />
           <View style={styles.redFlagTextCol}>
-            <Text style={[styles.redFlagTitle, { fontFamily: typography.fontFamily.bold }]}>
+            <Text
+              accessibilityRole="header"
+              style={[styles.redFlagTitle, { fontFamily: typography.fontFamily.bold }]}
+            >
               When to see a doctor
             </Text>
             <Text style={[styles.redFlagBody, { fontFamily: typography.fontFamily.regular }]}>
@@ -483,7 +498,7 @@ const styles = StyleSheet.create({
     padding: spacing.lg,
     gap: 10,
     borderWidth: 1,
-    borderColor: 'rgba(222, 191, 194, 0.3)',
+    borderColor: palette.outlineVariant,
     ...shadows.card,
   },
   tipHeader: {
@@ -525,20 +540,23 @@ const styles = StyleSheet.create({
   },
   quickLogRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: 10,
   },
   quickPill: {
-    flex: 1,
+    flexGrow: 1,
+    minWidth: 96,
     minHeight: 48,
     backgroundColor: palette.surfaceContainerLowest,
     borderWidth: 1,
-    borderColor: 'rgba(222, 191, 194, 0.5)',
+    borderColor: palette.outline,
     borderRadius: radii.full,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
     paddingHorizontal: 10,
+    paddingVertical: 8,
     ...shadows.soft,
   },
   quickPillActive: {
@@ -584,7 +602,7 @@ const styles = StyleSheet.create({
     alignItems: 'flex-start',
     gap: 10,
     borderWidth: 1,
-    borderColor: palette.outlineVariant,
+    borderColor: palette.outline,
   },
   redFlagTextCol: {
     flex: 1,

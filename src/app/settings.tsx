@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import {
+  AccessibilityInfo,
   Linking,
   Modal,
   Pressable,
@@ -14,6 +15,7 @@ import { MaterialIcons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { format } from 'date-fns';
 import * as Haptics from 'expo-haptics';
+import { FocusablePressable } from '../components/FocusablePressable';
 import { RoseSwitch } from '../components/RoseSwitch';
 import {
   RoseTimePickerModal,
@@ -23,6 +25,7 @@ import { TopBar } from '../components/TopBar';
 import { exportFlowlyDataAsJson } from '../lib/storage';
 import { useFlowlyStore } from '../lib/store';
 import { describeSyncStatus, syncClient } from '../lib/syncBridge';
+import { useModalFocus } from '../lib/useModalFocus';
 import type { SyncStatusSnapshot } from '../../client-sdk/src';
 import { palette, radii, shadows, spacing, typography } from '../theme/tokens';
 
@@ -62,9 +65,17 @@ export default function SettingsScreen() {
   const [syncModalOpen, setSyncModalOpen] = useState(false);
   const [syncEmail, setSyncEmail] = useState('');
   const [syncLoginPw, setSyncLoginPw] = useState('');
+  const [showSyncLoginPw, setShowSyncLoginPw] = useState(false);
   const [syncPassphrase, setSyncPassphrase] = useState('');
+  const [showSyncPassphrase, setShowSyncPassphrase] = useState(false);
   const [recoveryKeyShown, setRecoveryKeyShown] = useState<string | null>(null);
+  const [revealRecoveryKey, setRevealRecoveryKey] = useState(false);
+  const [syncFormError, setSyncFormError] = useState<string | null>(null);
+  const [focusedSyncField, setFocusedSyncField] = useState<string | null>(null);
   const [syncBusy, setSyncBusy] = useState(false);
+
+  const syncModalTitleRef = useModalFocus(syncModalOpen);
+  const deleteModalTitleRef = useModalFocus(confirmDeleteOpen);
 
   useEffect(() => {
     const unsub = syncClient.subscribe(setSyncStatus);
@@ -75,24 +86,42 @@ export default function SettingsScreen() {
 
   const handleEnableSync = async () => {
     if (syncBusy) return;
+    if (syncStatus.state === 'disabled') {
+      if (!syncEmail.trim() || !syncEmail.includes('@')) {
+        setSyncFormError('Email: enter a valid email address to connect optional sync.');
+        return;
+      }
+      if (syncLoginPw.length < 12) {
+        setSyncFormError('Login password: enter 12 or more characters.');
+        return;
+      }
+    }
+    if (syncPassphrase.length > 0 && syncPassphrase.length < 12) {
+      setSyncFormError('Separate encryption passphrase: enter 12 or more characters.');
+      return;
+    }
+    setSyncFormError(null);
     setSyncBusy(true);
     try {
       if (syncStatus.state === 'disabled') {
         await syncClient.login({
-          email: syncEmail,
+          email: syncEmail.trim(),
           loginPassword: syncLoginPw,
           deviceLabel: 'Flowly Mobile',
         });
       }
       if (syncPassphrase.length >= 12) {
         const res = await syncClient.setupEncryption(syncPassphrase);
+        setRevealRecoveryKey(false);
         setRecoveryKeyShown(res.recoveryKeyFormatted);
         showToast('E2EE sync key created');
       } else {
         showToast('Signed in — add a 12+ char passphrase to unlock sync');
       }
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Unable to connect sync');
+      const msg = err instanceof Error ? err.message : 'Unable to connect sync';
+      setSyncFormError(msg);
+      showToast(msg);
     } finally {
       setSyncBusy(false);
     }
@@ -264,7 +293,10 @@ export default function SettingsScreen() {
                 />
               </View>
               <View style={styles.cardLabelCol}>
-                <Text style={[styles.cardTitle, { fontFamily: typography.fontFamily.semiBold }]}>
+                <Text
+                  accessibilityRole="header"
+                  style={[styles.cardTitle, { fontFamily: typography.fontFamily.semiBold }]}
+                >
                   Period-coming alerts
                 </Text>
                 <Text style={[styles.cardSub, { fontFamily: typography.fontFamily.regular }]}>
@@ -290,16 +322,23 @@ export default function SettingsScreen() {
             <Text style={[styles.subLabel, { fontFamily: typography.fontFamily.semiBold }]}>
               Notify me before
             </Text>
-            <View style={styles.daysGrid} accessibilityRole="radiogroup">
+            <View
+              style={styles.daysGrid}
+              accessibilityRole="radiogroup"
+              accessibilityLabel="Days before predicted period to notify"
+            >
               {DAY_PILLS.map((d) => {
                 const selected = reminderSettings.periodDaysBefore === d;
                 return (
-                  <Pressable
+                  <FocusablePressable
                     key={d}
                     disabled={!reminderSettings.periodAlertEnabled}
                     accessibilityRole="radio"
                     accessibilityLabel={`${d} days before period`}
-                    accessibilityState={{ checked: selected }}
+                    accessibilityState={{
+                      checked: selected,
+                      disabled: !reminderSettings.periodAlertEnabled,
+                    }}
                     onPress={() => {
                       Haptics.selectionAsync().catch(() => {});
                       updateReminderSettings({ periodDaysBefore: d });
@@ -318,7 +357,7 @@ export default function SettingsScreen() {
                     >
                       {d}d
                     </Text>
-                  </Pressable>
+                  </FocusablePressable>
                 );
               })}
             </View>
@@ -366,13 +405,14 @@ export default function SettingsScreen() {
             <Text style={[styles.subLabel, { fontFamily: typography.fontFamily.semiBold }]}>
               Reminder time
             </Text>
-            <Pressable
+            <FocusablePressable
               disabled={!reminderSettings.dailyLogEnabled}
               accessibilityRole="button"
               accessibilityLabel={`Change daily reminder time, currently ${formatTime12h(
                 reminderSettings.dailyLogHour,
                 reminderSettings.dailyLogMinute
               )}`}
+              accessibilityState={{ disabled: !reminderSettings.dailyLogEnabled }}
               onPress={() => setTimePickerOpen(true)}
               style={styles.timePill}
             >
@@ -380,6 +420,7 @@ export default function SettingsScreen() {
                 name="schedule"
                 size={19}
                 color={palette.onSecondaryFixedVariant}
+                importantForAccessibility="no-hide-descendants"
               />
               <Text style={[styles.timeText, { fontFamily: typography.fontFamily.bold }]}>
                 {formatTime12h(
@@ -387,7 +428,7 @@ export default function SettingsScreen() {
                   reminderSettings.dailyLogMinute
                 )}
               </Text>
-            </Pressable>
+            </FocusablePressable>
           </View>
           <Text style={[styles.purposeText, { fontFamily: typography.fontFamily.regular }]}>
             Purpose: Triggers an optional daily reminder locally on this phone at your chosen time.
@@ -425,27 +466,34 @@ export default function SettingsScreen() {
 
         {/* Privacy & Consent Card */}
         <View style={styles.privacyCard}>
-          <View style={styles.privacyIcon}>
+          <View
+            style={styles.privacyIcon}
+            accessible={false}
+            importantForAccessibility="no-hide-descendants"
+          >
             <MaterialIcons name="eco" size={20} color={palette.tertiary} />
           </View>
           <View style={styles.privacyTextCol}>
-            <Text style={[styles.privacyTitle, { fontFamily: typography.fontFamily.bold }]}>
+            <Text
+              accessibilityRole="header"
+              style={[styles.privacyTitle, { fontFamily: typography.fontFamily.bold }]}
+            >
               Encrypted local storage &amp; optional sync
             </Text>
             <Text style={[styles.privacyBody, { fontFamily: typography.fontFamily.regular }]}>
               Your cycle, mood, and symptom logs are encrypted on this device with a key stored in OS Keychain/Keystore (expo-secure-store). If you leave Optional Encrypted Sync off, nothing is uploaded. If you opt into Encrypted Sync, records are end-to-end encrypted before leaving your device; the sync server still sees your email, hashed IP, ciphertext sizes, timestamps, and audit event types.
             </Text>
-            <Pressable
+            <FocusablePressable
               accessibilityRole="button"
               accessibilityLabel="Manage privacy and consent settings"
               onPress={() => router.push('/privacy')}
               style={styles.privacyLinkBtn}
             >
-              <MaterialIcons name="verified-user" size={18} color={palette.primary} />
+              <MaterialIcons name="verified-user" size={18} color={palette.primary} importantForAccessibility="no-hide-descendants" />
               <Text style={[styles.privacyLinkText, { fontFamily: typography.fontFamily.bold }]}>
                 Privacy &amp; Consent
               </Text>
-            </Pressable>
+            </FocusablePressable>
           </View>
         </View>
 
@@ -453,14 +501,24 @@ export default function SettingsScreen() {
         <View style={styles.card}>
           <View style={styles.cardTop}>
             <View style={styles.iconTitleRow}>
-              <View style={[styles.iconCircle, { backgroundColor: palette.primaryFixed }]}>
+              <View
+                style={[styles.iconCircle, { backgroundColor: palette.primaryFixed }]}
+                accessible={false}
+                importantForAccessibility="no-hide-descendants"
+              >
                 <MaterialIcons name="lock" size={22} color={palette.primary} />
               </View>
               <View style={styles.cardLabelCol}>
-                <Text style={[styles.cardTitle, { fontFamily: typography.fontFamily.semiBold }]}>
+                <Text
+                  accessibilityRole="header"
+                  style={[styles.cardTitle, { fontFamily: typography.fontFamily.semiBold }]}
+                >
                   {syncSummary.title}
                 </Text>
-                <Text style={[styles.cardSub, { fontFamily: typography.fontFamily.regular }]}>
+                <Text
+                  accessibilityLiveRegion="polite"
+                  style={[styles.cardSub, { fontFamily: typography.fontFamily.regular }]}
+                >
                   {syncSummary.detail}
                 </Text>
               </View>
@@ -549,93 +607,100 @@ export default function SettingsScreen() {
 
         {/* Data Controls */}
         <View style={styles.card}>
-          <Text style={[styles.cardTitle, { fontFamily: typography.fontFamily.bold }]}>
+          <Text
+            accessibilityRole="header"
+            style={[styles.cardTitle, { fontFamily: typography.fontFamily.bold }]}
+          >
             Your data controls
           </Text>
 
           <View style={styles.dataButtons}>
-            <Pressable
+            <FocusablePressable
               accessibilityRole="button"
               accessibilityLabel="Export cycle data as JSON"
+              accessibilityState={{ disabled: exporting }}
               onPress={handleExportJson}
               style={styles.dataBtnSecondary}
             >
-              <MaterialIcons name="download" size={19} color={palette.primary} />
+              <MaterialIcons name="download" size={19} color={palette.primary} importantForAccessibility="no-hide-descendants" />
               <Text style={[styles.dataBtnSecondaryText, { fontFamily: typography.fontFamily.bold }]}>
                 {exporting ? 'Preparing export...' : 'Export JSON backup'}
               </Text>
-            </Pressable>
+            </FocusablePressable>
 
-            <Pressable
+            <FocusablePressable
               accessibilityRole="button"
               accessibilityLabel="Update cycle setup"
               onPress={() => router.push('/onboarding')}
               style={styles.dataBtnNeutral}
             >
-              <MaterialIcons name="tune" size={19} color={palette.onSurface} />
+              <MaterialIcons name="tune" size={19} color={palette.onSurface} importantForAccessibility="no-hide-descendants" />
               <Text style={[styles.dataBtnNeutralText, { fontFamily: typography.fontFamily.semiBold }]}>
                 Update cycle defaults
               </Text>
-            </Pressable>
+            </FocusablePressable>
 
-            <Pressable
+            <FocusablePressable
               accessibilityRole="button"
               accessibilityLabel="Delete all cycle data"
               onPress={() => setConfirmDeleteOpen(true)}
               style={styles.dataBtnDanger}
             >
-              <MaterialIcons name="delete-outline" size={19} color={palette.error} />
+              <MaterialIcons name="delete-outline" size={19} color={palette.error} importantForAccessibility="no-hide-descendants" />
               <Text style={[styles.dataBtnDangerText, { fontFamily: typography.fontFamily.bold }]}>
                 Delete all data
               </Text>
-            </Pressable>
+            </FocusablePressable>
           </View>
         </View>
 
         {/* Legal & Medical Documents */}
         <View style={styles.card}>
-          <Text style={[styles.cardTitle, { fontFamily: typography.fontFamily.bold }]}>
+          <Text
+            accessibilityRole="header"
+            style={[styles.cardTitle, { fontFamily: typography.fontFamily.bold }]}
+          >
             Legal &amp; Medical Notices
           </Text>
           <View style={styles.dataButtons}>
-            <Pressable
+            <FocusablePressable
               accessibilityRole="button"
               accessibilityLabel="Read Privacy Policy"
               onPress={() => router.push('/privacy-policy')}
               style={styles.dataBtnNeutral}
             >
-              <MaterialIcons name="description" size={19} color={palette.primary} />
+              <MaterialIcons name="description" size={19} color={palette.primary} importantForAccessibility="no-hide-descendants" />
               <Text style={[styles.dataBtnNeutralText, { fontFamily: typography.fontFamily.semiBold }]}>
                 Privacy Policy
               </Text>
-            </Pressable>
-            <Pressable
+            </FocusablePressable>
+            <FocusablePressable
               accessibilityRole="button"
               accessibilityLabel="Read Terms of Service"
               onPress={() => router.push('/terms')}
               style={styles.dataBtnNeutral}
             >
-              <MaterialIcons name="gavel" size={19} color={palette.primary} />
+              <MaterialIcons name="gavel" size={19} color={palette.primary} importantForAccessibility="no-hide-descendants" />
               <Text style={[styles.dataBtnNeutralText, { fontFamily: typography.fontFamily.semiBold }]}>
                 Terms of Service
               </Text>
-            </Pressable>
-            <Pressable
+            </FocusablePressable>
+            <FocusablePressable
               accessibilityRole="button"
               accessibilityLabel="Read Medical Disclaimer"
               onPress={() => router.push('/medical-disclaimer')}
               style={styles.dataBtnNeutral}
             >
-              <MaterialIcons name="health-and-safety" size={19} color={palette.primary} />
+              <MaterialIcons name="health-and-safety" size={19} color={palette.primary} importantForAccessibility="no-hide-descendants" />
               <Text style={[styles.dataBtnNeutralText, { fontFamily: typography.fontFamily.semiBold }]}>
                 Medical Disclaimer
               </Text>
-            </Pressable>
+            </FocusablePressable>
           </View>
         </View>
 
         {/* Subtle Medical Disclaimer Card */}
-        <Pressable
+        <FocusablePressable
           accessibilityRole="button"
           accessibilityLabel="Medical disclaimer summary. Tap to read full details."
           onPress={() => router.push('/medical-disclaimer')}
@@ -645,11 +710,12 @@ export default function SettingsScreen() {
             name="info-outline"
             size={19}
             color={palette.onSurfaceVariant}
+            importantForAccessibility="no-hide-descendants"
           />
           <Text style={[styles.disclaimerText, { fontFamily: typography.fontFamily.regular }]}>
             Flowly is designed for personal wellness tracking and cycle awareness. Predictions are statistical estimates only—not for contraception, fertility planning, diagnosis, or medical treatment. Always consult a healthcare provider with any health concerns.
           </Text>
-        </Pressable>
+        </FocusablePressable>
       </ScrollView>
 
       <RoseTimePickerModal
@@ -670,136 +736,285 @@ export default function SettingsScreen() {
         animationType="fade"
         onRequestClose={() => setSyncModalOpen(false)}
       >
-        <Pressable
-          style={styles.modalBackdrop}
-          onPress={() => setSyncModalOpen(false)}
-        >
-          <Pressable style={styles.modalCard} onPress={(e) => e.stopPropagation()}>
-            <Text style={[styles.modalTitle, { fontFamily: typography.fontFamily.bold }]}>
-              Optional Encrypted Sync
-            </Text>
-            <Text style={[styles.modalBody, { fontFamily: typography.fontFamily.regular }]}>
-              Flowly encrypts every record before leaving your device. The server never sees your decryption key, passphrase, or recovery key—it still sees your email, hashed IP, ciphertext sizes, timestamps, and audit event types. Keep your E2EE passphrase separate from your login password. If you lose both your passphrase and recovery key, we cannot recover your data.
-            </Text>
-
-            {recoveryKeyShown ? (
-              <View style={styles.recoveryBox}>
-                <Text style={[styles.recoveryHeading, { fontFamily: typography.fontFamily.bold }]}>
-                  Save this Recovery Key once:
-                </Text>
-                <Text
-                  selectable
-                  style={[styles.recoveryValue, { fontFamily: typography.fontFamily.bold }]}
-                >
-                  {recoveryKeyShown}
-                </Text>
-              </View>
-            ) : (
-              <View style={styles.syncInputs}>
-                {syncStatus.state === 'disabled' && (
-                  <>
-                    <TextInput
-                      value={syncEmail}
-                      onChangeText={setSyncEmail}
-                      placeholder="Email"
-                      placeholderTextColor={palette.mutedText}
-                      selectionColor={palette.rose}
-                      cursorColor={palette.primary}
-                      autoCapitalize="none"
-                      keyboardType="email-address"
-                      style={[styles.syncInput, { fontFamily: typography.fontFamily.regular }]}
-                    />
-                    <Text style={[styles.purposeText, { fontFamily: typography.fontFamily.regular }]}>
-                      Purpose: Identifies your optional sync account for sign-in, verification, and account deletion.
-                    </Text>
-                    <TextInput
-                      value={syncLoginPw}
-                      onChangeText={setSyncLoginPw}
-                      placeholder="Login password (12+ chars)"
-                      placeholderTextColor={palette.mutedText}
-                      selectionColor={palette.rose}
-                      cursorColor={palette.primary}
-                      secureTextEntry
-                      style={[styles.syncInput, { fontFamily: typography.fontFamily.regular }]}
-                    />
-                    <Text style={[styles.purposeText, { fontFamily: typography.fontFamily.regular }]}>
-                      Purpose: Authenticates your device session with the sync server. Never used to encrypt health data.
-                    </Text>
-                  </>
-                )}
-                <TextInput
-                  value={syncPassphrase}
-                  onChangeText={setSyncPassphrase}
-                  placeholder="Separate E2EE passphrase (12+ chars)"
-                  placeholderTextColor={palette.mutedText}
-                  selectionColor={palette.rose}
-                  cursorColor={palette.primary}
-                  secureTextEntry
-                  style={[styles.syncInput, { fontFamily: typography.fontFamily.regular }]}
-                />
-                <Text style={[styles.purposeText, { fontFamily: typography.fontFamily.regular }]}>
-                  Purpose: Stays on your phone to derive your local encryption key (KEK) so the server only stores ciphertext.
-                </Text>
-                <View style={styles.modalLegalRow}>
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel="Read Privacy Policy before creating sync account"
-                    onPress={() => {
-                      setSyncModalOpen(false);
-                      router.push('/privacy-policy');
-                    }}
-                    style={styles.modalLegalBtn}
-                  >
-                    <Text style={[styles.modalLegalText, { fontFamily: typography.fontFamily.bold }]}>
-                      Privacy Policy
-                    </Text>
-                  </Pressable>
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel="Read Terms of Service before creating sync account"
-                    onPress={() => {
-                      setSyncModalOpen(false);
-                      router.push('/terms');
-                    }}
-                    style={styles.modalLegalBtn}
-                  >
-                    <Text style={[styles.modalLegalText, { fontFamily: typography.fontFamily.bold }]}>
-                      Terms of Service
-                    </Text>
-                  </Pressable>
-                </View>
-              </View>
-            )}
-
-            <View style={styles.modalActions}>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Close sync dialog"
-                onPress={() => {
-                  setRecoveryKeyShown(null);
-                  setSyncModalOpen(false);
-                }}
-                style={styles.modalCancelBtn}
+        <View style={styles.modalBackdrop} accessibilityViewIsModal>
+          <Pressable
+            style={StyleSheet.absoluteFill}
+            accessibilityRole="button"
+            accessibilityLabel="Close sync dialog"
+            onPress={() => setSyncModalOpen(false)}
+          />
+          <ScrollView
+            contentContainerStyle={styles.modalScrollWrap}
+            keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator={false}
+          >
+            <View style={styles.modalCard}>
+              <Text
+                ref={syncModalTitleRef}
+                accessibilityRole="header"
+                style={[styles.modalTitle, { fontFamily: typography.fontFamily.bold }]}
               >
-                <Text style={[styles.modalCancelText, { fontFamily: typography.fontFamily.bold }]}>
-                  Close
-                </Text>
-              </Pressable>
-              {!recoveryKeyShown && (
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel="Connect encrypted sync"
-                  onPress={handleEnableSync}
-                  style={styles.modalConfirmRoseBtn}
-                >
-                  <Text style={[styles.modalDeleteText, { fontFamily: typography.fontFamily.bold }]}>
-                    {syncBusy ? 'Working...' : 'Connect'}
-                  </Text>
-                </Pressable>
+                Optional Encrypted Sync
+              </Text>
+              <Text style={[styles.modalBody, { fontFamily: typography.fontFamily.regular }]}>
+                Flowly encrypts every record before leaving your device. The server never sees your decryption key, passphrase, or recovery key—it still sees your email, hashed IP, ciphertext sizes, timestamps, and audit event types. Keep your E2EE passphrase separate from your login password. If you lose both your passphrase and recovery key, we cannot recover your data.
+              </Text>
+
+              {recoveryKeyShown ? (
+                <View style={styles.recoveryBox}>
+                  <View style={styles.recoveryHeaderRow}>
+                    <Text
+                      accessibilityRole="header"
+                      style={[styles.recoveryHeading, { fontFamily: typography.fontFamily.bold }]}
+                    >
+                      Save this Recovery Key once:
+                    </Text>
+                    <FocusablePressable
+                      accessibilityRole="button"
+                      accessibilityLabel={
+                        revealRecoveryKey
+                          ? 'Hide recovery key'
+                          : 'Show recovery key on screen'
+                      }
+                      accessibilityState={{ checked: revealRecoveryKey }}
+                      onPress={() => {
+                        setRevealRecoveryKey((prev) => {
+                          const next = !prev;
+                          AccessibilityInfo.announceForAccessibility(
+                            next
+                              ? 'Recovery key revealed on screen. Keep it private.'
+                              : 'Recovery key hidden.'
+                          );
+                          return next;
+                        });
+                      }}
+                      style={styles.showHideBtn}
+                    >
+                      <Text style={[styles.showHideText, { fontFamily: typography.fontFamily.bold }]}>
+                        {revealRecoveryKey ? 'Hide' : 'Show'}
+                      </Text>
+                    </FocusablePressable>
+                  </View>
+                  {revealRecoveryKey ? (
+                    <Text
+                      selectable
+                      accessibilityLabel="Recovery key text, press and hold to copy"
+                      style={[styles.recoveryValue, { fontFamily: typography.fontFamily.bold }]}
+                    >
+                      {recoveryKeyShown}
+                    </Text>
+                  ) : (
+                    <Text
+                      accessibilityLabel="Recovery key hidden. Activate Show to reveal and copy it."
+                      style={[styles.recoveryValue, { fontFamily: typography.fontFamily.bold }]}
+                    >
+                      ••••-••••-••••-•••• (tap Show to reveal and copy)
+                    </Text>
+                  )}
+                </View>
+              ) : (
+                <View style={styles.syncInputs}>
+                  {syncStatus.state === 'disabled' && (
+                    <>
+                      <View style={styles.fieldGroup}>
+                        <Text style={[styles.inputLabel, { fontFamily: typography.fontFamily.semiBold }]}>
+                          Email
+                        </Text>
+                        <TextInput
+                          value={syncEmail}
+                          onChangeText={(t) => {
+                            setSyncEmail(t);
+                            if (syncFormError) setSyncFormError(null);
+                          }}
+                          onFocus={() => setFocusedSyncField('email')}
+                          onBlur={() => setFocusedSyncField(null)}
+                          placeholder="you@example.com"
+                          placeholderTextColor={palette.mutedText}
+                          selectionColor={palette.rose}
+                          cursorColor={palette.primary}
+                          autoCapitalize="none"
+                          autoComplete="email"
+                          textContentType="emailAddress"
+                          keyboardType="email-address"
+                          accessibilityLabel="Sync account email"
+                          style={[
+                            styles.syncInput,
+                            focusedSyncField === 'email' && styles.inputFocused,
+                            { fontFamily: typography.fontFamily.regular },
+                          ]}
+                        />
+                        <Text style={[styles.purposeText, { fontFamily: typography.fontFamily.regular }]}>
+                          Purpose: Identifies your optional sync account for sign-in, verification, and account deletion.
+                        </Text>
+                      </View>
+                      <View style={styles.fieldGroup}>
+                        <Text style={[styles.inputLabel, { fontFamily: typography.fontFamily.semiBold }]}>
+                          Login password (12+ chars)
+                        </Text>
+                        <View style={styles.passwordRow}>
+                          <TextInput
+                            value={syncLoginPw}
+                            onChangeText={(t) => {
+                              setSyncLoginPw(t);
+                              if (syncFormError) setSyncFormError(null);
+                            }}
+                            onFocus={() => setFocusedSyncField('loginPw')}
+                            onBlur={() => setFocusedSyncField(null)}
+                            placeholder="At least 12 characters"
+                            placeholderTextColor={palette.mutedText}
+                            selectionColor={palette.rose}
+                            cursorColor={palette.primary}
+                            secureTextEntry={!showSyncLoginPw}
+                            autoComplete="password"
+                            textContentType="password"
+                            accessibilityLabel="Login password, minimum 12 characters"
+                            style={[
+                              styles.syncInput,
+                              styles.passwordInput,
+                              focusedSyncField === 'loginPw' && styles.inputFocused,
+                              { fontFamily: typography.fontFamily.regular },
+                            ]}
+                          />
+                          <FocusablePressable
+                            accessibilityRole="button"
+                            accessibilityLabel={
+                              showSyncLoginPw ? 'Hide login password' : 'Show login password'
+                            }
+                            accessibilityState={{ checked: showSyncLoginPw }}
+                            onPress={() => setShowSyncLoginPw((s) => !s)}
+                            style={styles.showHideBtn}
+                          >
+                            <Text style={[styles.showHideText, { fontFamily: typography.fontFamily.bold }]}>
+                              {showSyncLoginPw ? 'Hide' : 'Show'}
+                            </Text>
+                          </FocusablePressable>
+                        </View>
+                        <Text style={[styles.purposeText, { fontFamily: typography.fontFamily.regular }]}>
+                          Purpose: Authenticates your device session with the sync server. Never used to encrypt health data.
+                        </Text>
+                      </View>
+                    </>
+                  )}
+                  <View style={styles.fieldGroup}>
+                    <Text style={[styles.inputLabel, { fontFamily: typography.fontFamily.semiBold }]}>
+                      Separate E2EE passphrase (12+ chars)
+                    </Text>
+                    <View style={styles.passwordRow}>
+                      <TextInput
+                        value={syncPassphrase}
+                        onChangeText={(t) => {
+                          setSyncPassphrase(t);
+                          if (syncFormError) setSyncFormError(null);
+                        }}
+                        onFocus={() => setFocusedSyncField('passphrase')}
+                        onBlur={() => setFocusedSyncField(null)}
+                        placeholder="Separate from login password"
+                        placeholderTextColor={palette.mutedText}
+                        selectionColor={palette.rose}
+                        cursorColor={palette.primary}
+                        secureTextEntry={!showSyncPassphrase}
+                        textContentType="newPassword"
+                        accessibilityLabel="Separate E2EE encryption passphrase, minimum 12 characters"
+                        style={[
+                          styles.syncInput,
+                          styles.passwordInput,
+                          focusedSyncField === 'passphrase' && styles.inputFocused,
+                          { fontFamily: typography.fontFamily.regular },
+                        ]}
+                      />
+                      <FocusablePressable
+                        accessibilityRole="button"
+                        accessibilityLabel={
+                          showSyncPassphrase ? 'Hide encryption passphrase' : 'Show encryption passphrase'
+                        }
+                        accessibilityState={{ checked: showSyncPassphrase }}
+                        onPress={() => setShowSyncPassphrase((s) => !s)}
+                        style={styles.showHideBtn}
+                      >
+                        <Text style={[styles.showHideText, { fontFamily: typography.fontFamily.bold }]}>
+                          {showSyncPassphrase ? 'Hide' : 'Show'}
+                        </Text>
+                      </FocusablePressable>
+                    </View>
+                    <Text style={[styles.purposeText, { fontFamily: typography.fontFamily.regular }]}>
+                      Purpose: Stays on your phone to derive your local encryption key (KEK) so the server only stores ciphertext.
+                    </Text>
+                  </View>
+
+                  {syncFormError && (
+                    <Text
+                      accessibilityLiveRegion="polite"
+                      accessibilityRole="alert"
+                      style={[styles.errorText, { fontFamily: typography.fontFamily.semiBold }]}
+                    >
+                      {syncFormError}
+                    </Text>
+                  )}
+
+                  <View style={styles.modalLegalRow}>
+                    <FocusablePressable
+                      accessibilityRole="button"
+                      accessibilityLabel="Read Privacy Policy before creating sync account"
+                      onPress={() => {
+                        setSyncModalOpen(false);
+                        router.push('/privacy-policy');
+                      }}
+                      style={styles.modalLegalBtn}
+                    >
+                      <Text style={[styles.modalLegalText, { fontFamily: typography.fontFamily.bold }]}>
+                        Privacy Policy
+                      </Text>
+                    </FocusablePressable>
+                    <FocusablePressable
+                      accessibilityRole="button"
+                      accessibilityLabel="Read Terms of Service before creating sync account"
+                      onPress={() => {
+                        setSyncModalOpen(false);
+                        router.push('/terms');
+                      }}
+                      style={styles.modalLegalBtn}
+                    >
+                      <Text style={[styles.modalLegalText, { fontFamily: typography.fontFamily.bold }]}>
+                        Terms of Service
+                      </Text>
+                    </FocusablePressable>
+                  </View>
+                </View>
               )}
+
+              <View style={styles.modalActions}>
+                <FocusablePressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Close sync dialog"
+                  onPress={() => {
+                    setRecoveryKeyShown(null);
+                    setRevealRecoveryKey(false);
+                    setSyncModalOpen(false);
+                  }}
+                  style={styles.modalCancelBtn}
+                >
+                  <Text style={[styles.modalCancelText, { fontFamily: typography.fontFamily.bold }]}>
+                    Close
+                  </Text>
+                </FocusablePressable>
+                {!recoveryKeyShown && (
+                  <FocusablePressable
+                    accessibilityRole="button"
+                    accessibilityLabel="Connect encrypted sync"
+                    accessibilityState={{ disabled: syncBusy }}
+                    disabled={syncBusy}
+                    onPress={handleEnableSync}
+                    style={styles.modalConfirmRoseBtn}
+                  >
+                    <Text style={[styles.modalDeleteText, { fontFamily: typography.fontFamily.bold }]}>
+                      {syncBusy ? 'Working...' : 'Connect'}
+                    </Text>
+                  </FocusablePressable>
+                )}
+              </View>
             </View>
-          </Pressable>
-        </Pressable>
+          </ScrollView>
+        </View>
       </Modal>
 
       {/* Delete Confirmation Modal */}
@@ -809,41 +1024,50 @@ export default function SettingsScreen() {
         animationType="fade"
         onRequestClose={() => setConfirmDeleteOpen(false)}
       >
-        <Pressable
-          style={styles.modalBackdrop}
-          onPress={() => setConfirmDeleteOpen(false)}
-        >
-          <Pressable style={styles.modalCard} onPress={(e) => e.stopPropagation()}>
-            <Text style={[styles.modalTitle, { fontFamily: typography.fontFamily.bold }]}>
-              Delete all Flowly data?
-            </Text>
-            <Text style={[styles.modalBody, { fontFamily: typography.fontFamily.regular }]}>
-              This permanently removes your cycle history, daily logs, and reminder preferences from this device. You may want to export a JSON backup first.
-            </Text>
-            <View style={styles.modalActions}>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Cancel delete"
-                onPress={() => setConfirmDeleteOpen(false)}
-                style={styles.modalCancelBtn}
+        <View style={styles.modalBackdrop} accessibilityViewIsModal>
+          <Pressable
+            style={StyleSheet.absoluteFill}
+            accessibilityRole="button"
+            accessibilityLabel="Cancel delete dialog"
+            onPress={() => setConfirmDeleteOpen(false)}
+          />
+          <ScrollView contentContainerStyle={styles.modalScrollWrap} showsVerticalScrollIndicator={false}>
+            <View style={styles.modalCard}>
+              <Text
+                ref={deleteModalTitleRef}
+                accessibilityRole="header"
+                style={[styles.modalTitle, { fontFamily: typography.fontFamily.bold }]}
               >
-                <Text style={[styles.modalCancelText, { fontFamily: typography.fontFamily.bold }]}>
-                  Cancel
-                </Text>
-              </Pressable>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Confirm delete all data"
-                onPress={handleConfirmDelete}
-                style={styles.modalDeleteBtn}
-              >
-                <Text style={[styles.modalDeleteText, { fontFamily: typography.fontFamily.bold }]}>
-                  Delete all
-                </Text>
-              </Pressable>
+                Delete all Flowly data?
+              </Text>
+              <Text style={[styles.modalBody, { fontFamily: typography.fontFamily.regular }]}>
+                This permanently removes your cycle history, daily logs, and reminder preferences from this device. You may want to export a JSON backup first.
+              </Text>
+              <View style={styles.modalActions}>
+                <FocusablePressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Cancel delete"
+                  onPress={() => setConfirmDeleteOpen(false)}
+                  style={styles.modalCancelBtn}
+                >
+                  <Text style={[styles.modalCancelText, { fontFamily: typography.fontFamily.bold }]}>
+                    Cancel
+                  </Text>
+                </FocusablePressable>
+                <FocusablePressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Confirm delete all data"
+                  onPress={handleConfirmDelete}
+                  style={styles.modalDeleteBtn}
+                >
+                  <Text style={[styles.modalDeleteText, { fontFamily: typography.fontFamily.bold }]}>
+                    Delete all
+                  </Text>
+                </FocusablePressable>
+              </View>
             </View>
-          </Pressable>
-        </Pressable>
+          </ScrollView>
+        </View>
       </Modal>
     </SafeAreaView>
   );
@@ -961,20 +1185,24 @@ const styles = StyleSheet.create({
   },
   daysGrid: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: 8,
   },
   dayPill: {
-    flex: 1,
+    flexGrow: 1,
+    minWidth: 52,
     minHeight: 48,
     borderRadius: radii.full,
     backgroundColor: palette.surfaceContainerLow,
+    borderWidth: 1,
+    borderColor: palette.outline,
     alignItems: 'center',
     justifyContent: 'center',
   },
   dayPillSelected: {
     backgroundColor: palette.primaryFixed,
-    borderWidth: 1,
-    borderColor: palette.rose,
+    borderWidth: 1.5,
+    borderColor: palette.primary,
   },
   dayPillText: {
     ...typography.labelMd,
@@ -1002,7 +1230,7 @@ const styles = StyleSheet.create({
     color: palette.onSecondaryFixedVariant,
   },
   privacyCard: {
-    backgroundColor: 'rgba(193, 237, 200, 0.42)',
+    backgroundColor: palette.tertiaryFixedTint,
     borderRadius: radii.lg,
     padding: spacing.md,
     flexDirection: 'row',
@@ -1087,9 +1315,13 @@ const styles = StyleSheet.create({
   },
   modalBackdrop: {
     flex: 1,
-    backgroundColor: 'rgba(59, 42, 46, 0.36)',
+    backgroundColor: palette.backdrop,
     justifyContent: 'center',
     padding: spacing.margin,
+  },
+  modalScrollWrap: {
+    flexGrow: 1,
+    justifyContent: 'center',
   },
   modalCard: {
     backgroundColor: palette.surfaceContainerLowest,
@@ -1108,6 +1340,7 @@ const styles = StyleSheet.create({
   },
   modalActions: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: 10,
   },
   modalCancelBtn: {
@@ -1145,21 +1378,70 @@ const styles = StyleSheet.create({
   syncInputs: {
     gap: 10,
   },
+  fieldGroup: {
+    gap: 4,
+  },
+  inputLabel: {
+    ...typography.labelMd,
+    color: palette.onSurface,
+  },
   syncInput: {
     minHeight: 48,
     borderRadius: radii.default,
     backgroundColor: palette.surfaceContainerLow,
-    borderWidth: 1,
-    borderColor: palette.outlineVariant,
+    borderWidth: 1.5,
+    borderColor: palette.outline,
     paddingHorizontal: 14,
+    paddingVertical: 10,
     ...typography.bodyMd,
     color: palette.onSurface,
+  },
+  inputFocused: {
+    borderWidth: 2,
+    borderColor: palette.focusRing,
+  },
+  passwordRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  passwordInput: {
+    flex: 1,
+  },
+  showHideBtn: {
+    minWidth: 56,
+    minHeight: 48,
+    paddingHorizontal: 12,
+    borderRadius: radii.default,
+    backgroundColor: palette.surfaceContainerLow,
+    borderWidth: 1,
+    borderColor: palette.outline,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  showHideText: {
+    ...typography.labelMd,
+    color: palette.primary,
+  },
+  errorText: {
+    ...typography.bodySm,
+    color: palette.error,
+    backgroundColor: palette.errorContainer,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: radii.default,
   },
   recoveryBox: {
     backgroundColor: palette.secondaryFixed,
     borderRadius: radii.default,
     padding: 12,
     gap: 6,
+  },
+  recoveryHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
   },
   recoveryHeading: {
     ...typography.labelMd,

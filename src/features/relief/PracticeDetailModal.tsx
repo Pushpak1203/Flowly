@@ -1,7 +1,10 @@
 import React, { useEffect, useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Modal, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
+import { useReducedMotion } from 'react-native-reanimated';
 import { BotanicalIllustration } from '../../components/Illustrations';
+import { FocusablePressable } from '../../components/FocusablePressable';
+import { useModalFocus } from '../../lib/useModalFocus';
 import { ReliefPractice } from './reliefRanking';
 import { palette, radii, shadows, spacing, typography } from '../../theme/tokens';
 
@@ -19,6 +22,7 @@ function PracticeDetailContent({
 }) {
   const [running, setRunning] = useState(false);
   const [secondsLeft, setSecondsLeft] = useState(practice.durationSeconds);
+  const focusTitleRef = useModalFocus(true);
 
   useEffect(() => {
     if (!running) return;
@@ -39,7 +43,11 @@ function PracticeDetailContent({
 
   return (
     <View style={styles.sheet}>
-      <View style={styles.handle} />
+      <View
+        style={styles.handle}
+        accessible={false}
+        importantForAccessibility="no-hide-descendants"
+      />
       <View style={styles.header}>
         <View style={styles.titleRow}>
           <BotanicalIllustration kind={practice.illustration} width={56} height={56} />
@@ -47,19 +55,28 @@ function PracticeDetailContent({
             <Text style={[styles.tag, { fontFamily: typography.fontFamily.semiBold }]}>
               {practice.durationLabel} • {practice.tagLabel}
             </Text>
-            <Text style={[styles.title, { fontFamily: typography.fontFamily.bold }]}>
+            <Text
+              ref={focusTitleRef}
+              accessibilityRole="header"
+              style={[styles.title, { fontFamily: typography.fontFamily.bold }]}
+            >
               {practice.title}
             </Text>
           </View>
         </View>
-        <Pressable
+        <FocusablePressable
           accessibilityRole="button"
           accessibilityLabel="Close practice details"
           onPress={onClose}
           style={styles.closeBtn}
         >
-          <MaterialIcons name="close" size={24} color={palette.onSurfaceVariant} />
-        </Pressable>
+          <MaterialIcons
+            name="close"
+            size={24}
+            color={palette.onSurfaceVariant}
+            importantForAccessibility="no-hide-descendants"
+          />
+        </FocusablePressable>
       </View>
 
       <ScrollView showsVerticalScrollIndicator={false} style={styles.scroll}>
@@ -69,20 +86,20 @@ function PracticeDetailContent({
         <View style={styles.stepsList}>
           {practice.steps.map((stepText, idx) => (
             <View key={idx} style={styles.stepRow}>
-              <View style={styles.stepBadge}>
+              <View style={styles.stepBadge} accessible={false} importantForAccessibility="no-hide-descendants">
                 <Text style={[styles.stepNum, { fontFamily: typography.fontFamily.bold }]}>
                   {idx + 1}
                 </Text>
               </View>
               <Text style={[styles.stepCopy, { fontFamily: typography.fontFamily.regular }]}>
-                {stepText}
+                {`Step ${idx + 1}: ${stepText}`}
               </Text>
             </View>
           ))}
         </View>
       </ScrollView>
 
-      <Pressable
+      <FocusablePressable
         accessibilityRole="button"
         accessibilityLabel={running ? 'Pause timer' : 'Start practice timer'}
         onPress={() => setRunning((r) => !r)}
@@ -92,11 +109,12 @@ function PracticeDetailContent({
           name={running ? 'pause' : 'timer'}
           size={20}
           color={palette.onPrimary}
+          importantForAccessibility="no-hide-descendants"
         />
         <Text style={[styles.timerBtnText, { fontFamily: typography.fontFamily.bold }]}>
           {running ? `Pause (${mins}:${secs})` : `Start ${practice.durationLabel} timer (${mins}:${secs})`}
         </Text>
-      </Pressable>
+      </FocusablePressable>
     </View>
   );
 }
@@ -105,16 +123,17 @@ export function PracticeDetailModal({
   practice,
   onClose,
 }: PracticeDetailModalProps) {
+  const reducedMotion = useReducedMotion();
   if (!practice) return null;
 
   return (
     <Modal
       visible={Boolean(practice)}
       transparent
-      animationType="slide"
+      animationType={reducedMotion ? 'none' : 'slide'}
       onRequestClose={onClose}
     >
-      <View style={styles.backdrop}>
+      <View style={styles.backdrop} accessibilityViewIsModal>
         <PracticeDetailContent
           key={practice.id}
           practice={practice}
@@ -128,7 +147,7 @@ export function PracticeDetailModal({
 const styles = StyleSheet.create({
   backdrop: {
     flex: 1,
-    backgroundColor: 'rgba(59, 42, 46, 0.42)',
+    backgroundColor: palette.backdrop,
     justifyContent: 'flex-end',
   },
   sheet: {
@@ -178,7 +197,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   scroll: {
-    maxHeight: 320,
+    flexShrink: 1,
   },
   summary: {
     ...typography.bodyMd,
@@ -197,8 +216,9 @@ const styles = StyleSheet.create({
     borderRadius: radii.default,
   },
   stepBadge: {
-    width: 28,
-    height: 28,
+    minWidth: 28,
+    minHeight: 28,
+    paddingHorizontal: 6,
     borderRadius: radii.full,
     backgroundColor: palette.primaryFixed,
     alignItems: 'center',

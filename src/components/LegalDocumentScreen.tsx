@@ -30,7 +30,10 @@ export function LegalDocumentScreen({ doc }: LegalDocumentScreenProps) {
 
         {doc.sections.map((section) => (
           <View key={section.id} style={styles.card}>
-            <Text style={[styles.heading, { fontFamily: typography.fontFamily.bold }]}>
+            <Text
+              accessibilityRole="header"
+              style={[styles.heading, { fontFamily: typography.fontFamily.bold }]}
+            >
               {section.heading}
             </Text>
             {section.paragraphs.map((p, idx) => (
@@ -45,7 +48,11 @@ export function LegalDocumentScreen({ doc }: LegalDocumentScreenProps) {
               <View style={styles.bulletList}>
                 {section.bullets.map((b, idx) => (
                   <View key={idx} style={styles.bulletRow}>
-                    <View style={styles.bulletDot} />
+                    <View
+                      style={styles.bulletDot}
+                      accessible={false}
+                      importantForAccessibility="no-hide-descendants"
+                    />
                     <Text
                       style={[
                         styles.bulletText,

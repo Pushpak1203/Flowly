@@ -2,11 +2,14 @@ import React, { useState } from 'react';
 import {
   Modal,
   Pressable,
+  ScrollView,
   StyleSheet,
   Text,
   View,
 } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
+import { FocusablePressable } from './FocusablePressable';
+import { useModalFocus } from '../lib/useModalFocus';
 import {
   addDays,
   addMonths,
@@ -53,6 +56,7 @@ export function RoseCalendarPickerModal({
   ];
 
   const today = todayCalendarDate();
+  const focusTitleRef = useModalFocus(visible);
 
   return (
     <Modal
@@ -61,123 +65,146 @@ export function RoseCalendarPickerModal({
       animationType="fade"
       onRequestClose={onClose}
     >
-      <Pressable
-        style={styles.backdrop}
-        onPress={onClose}
-        accessibilityLabel="Close calendar picker"
-      >
+      <View style={styles.backdrop} accessibilityViewIsModal>
         <Pressable
-          style={styles.card}
-          onPress={(e) => e.stopPropagation()}
+          style={StyleSheet.absoluteFill}
+          onPress={onClose}
+          accessibilityRole="button"
+          accessibilityLabel="Close calendar picker"
+        />
+        <ScrollView
+          contentContainerStyle={styles.scrollWrap}
+          showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
         >
-          <View style={styles.headerRow}>
-            <Text
-              style={[
-                styles.title,
-                { fontFamily: typography.fontFamily.bold },
-              ]}
-            >
-              {title}
-            </Text>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Close"
-              onPress={onClose}
-              style={styles.closeBtn}
-            >
-              <MaterialIcons name="close" size={22} color={palette.onSurfaceVariant} />
-            </Pressable>
-          </View>
-
-          <View style={styles.monthHeader}>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Previous month"
-              onPress={() => setViewMonth((m) => subMonths(m, 1))}
-              style={styles.navBtn}
-            >
-              <MaterialIcons name="chevron-left" size={24} color={palette.onSurfaceVariant} />
-            </Pressable>
-            <Text
-              style={[
-                styles.monthTitle,
-                { fontFamily: typography.fontFamily.semiBold },
-              ]}
-            >
-              {format(viewMonth, 'MMMM yyyy')}
-            </Text>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Next month"
-              onPress={() => setViewMonth((m) => addMonths(m, 1))}
-              style={styles.navBtn}
-            >
-              <MaterialIcons name="chevron-right" size={24} color={palette.onSurfaceVariant} />
-            </Pressable>
-          </View>
-
-          <View style={styles.weekdayRow}>
-            {WEEKDAYS.map((d, idx) => (
+          <View style={styles.card}>
+            <View style={styles.headerRow}>
               <Text
-                key={idx}
+                ref={focusTitleRef}
+                accessibilityRole="header"
                 style={[
-                  styles.weekdayText,
+                  styles.title,
+                  { fontFamily: typography.fontFamily.bold },
+                ]}
+              >
+                {title}
+              </Text>
+              <FocusablePressable
+                accessibilityRole="button"
+                accessibilityLabel="Close"
+                onPress={onClose}
+                style={styles.closeBtn}
+              >
+                <MaterialIcons
+                  name="close"
+                  size={22}
+                  color={palette.onSurfaceVariant}
+                  importantForAccessibility="no-hide-descendants"
+                />
+              </FocusablePressable>
+            </View>
+
+            <View style={styles.monthHeader}>
+              <FocusablePressable
+                accessibilityRole="button"
+                accessibilityLabel="Previous month"
+                onPress={() => setViewMonth((m) => subMonths(m, 1))}
+                style={styles.navBtn}
+              >
+                <MaterialIcons
+                  name="chevron-left"
+                  size={24}
+                  color={palette.onSurfaceVariant}
+                  importantForAccessibility="no-hide-descendants"
+                />
+              </FocusablePressable>
+              <Text
+                accessibilityRole="header"
+                style={[
+                  styles.monthTitle,
                   { fontFamily: typography.fontFamily.semiBold },
                 ]}
               >
-                {d}
+                {format(viewMonth, 'MMMM yyyy')}
               </Text>
-            ))}
-          </View>
+              <FocusablePressable
+                accessibilityRole="button"
+                accessibilityLabel="Next month"
+                onPress={() => setViewMonth((m) => addMonths(m, 1))}
+                style={styles.navBtn}
+              >
+                <MaterialIcons
+                  name="chevron-right"
+                  size={24}
+                  color={palette.onSurfaceVariant}
+                  importantForAccessibility="no-hide-descendants"
+                />
+              </FocusablePressable>
+            </View>
 
-          <View style={styles.grid}>
-            {cells.map((dateObj, idx) => {
-              if (!dateObj) {
-                return <View key={`empty-${idx}`} style={styles.dayCell} />;
-              }
-              const str = formatCalendarDate(dateObj);
-              const isSelected = str === selectedDate;
-              const isToday = str === today;
-              const isDisabled = maxDate ? str > maxDate : false;
-
-              return (
-                <Pressable
-                  key={str}
-                  disabled={isDisabled}
-                  accessibilityRole="button"
-                  accessibilityLabel={format(dateObj, 'MMMM d, yyyy')}
-                  accessibilityState={{ selected: isSelected, disabled: isDisabled }}
-                  onPress={() => {
-                    onSelectDate(str);
-                    onClose();
-                  }}
+            <View style={styles.weekdayRow} accessible={false} importantForAccessibility="no-hide-descendants">
+              {WEEKDAYS.map((d, idx) => (
+                <Text
+                  key={idx}
                   style={[
-                    styles.dayCell,
-                    isSelected && styles.daySelected,
-                    !isSelected && isToday && styles.dayToday,
-                    isDisabled && styles.dayDisabled,
+                    styles.weekdayText,
+                    { fontFamily: typography.fontFamily.semiBold },
                   ]}
                 >
-                  <Text
+                  {d}
+                </Text>
+              ))}
+            </View>
+
+            <View style={styles.grid}>
+              {cells.map((dateObj, idx) => {
+                if (!dateObj) {
+                  return <View key={`empty-${idx}`} style={styles.dayCell} />;
+                }
+                const str = formatCalendarDate(dateObj);
+                const isSelected = str === selectedDate;
+                const isToday = str === today;
+                const isDisabled = maxDate ? str > maxDate : false;
+
+                return (
+                  <FocusablePressable
+                    key={str}
+                    disabled={isDisabled}
+                    accessibilityRole="button"
+                    accessibilityLabel={`${format(dateObj, 'MMMM d, yyyy')}${isToday ? ', Today' : ''}`}
+                    accessibilityState={{ selected: isSelected, disabled: isDisabled }}
+                    onPress={() => {
+                      onSelectDate(str);
+                      onClose();
+                    }}
                     style={[
-                      styles.dayText,
-                      {
-                        fontFamily: isSelected
-                          ? typography.fontFamily.bold
-                          : typography.fontFamily.regular,
-                      },
-                      isSelected && styles.dayTextSelected,
-                      isDisabled && styles.dayTextDisabled,
+                      styles.dayCell,
+                      isSelected && styles.daySelected,
+                      !isSelected && isToday && styles.dayToday,
+                      isDisabled && styles.dayDisabled,
                     ]}
                   >
-                    {dateObj.getDate()}
-                  </Text>
-                </Pressable>
-              );
-            })}
+                    <Text
+                      style={[
+                        styles.dayText,
+                        {
+                          fontFamily: isSelected
+                            ? typography.fontFamily.bold
+                            : typography.fontFamily.regular,
+                        },
+                        isSelected && styles.dayTextSelected,
+                        isDisabled && styles.dayTextDisabled,
+                      ]}
+                    >
+                      {dateObj.getDate()}
+                    </Text>
+                  </FocusablePressable>
+                );
+              })}
+            </View>
           </View>
-        </Pressable>
-      </Pressable>
+        </ScrollView>
+      </View>
     </Modal>
   );
 }
@@ -185,9 +212,13 @@ export function RoseCalendarPickerModal({
 const styles = StyleSheet.create({
   backdrop: {
     flex: 1,
-    backgroundColor: 'rgba(59, 42, 46, 0.35)',
+    backgroundColor: palette.backdrop,
     justifyContent: 'center',
     padding: spacing.margin,
+  },
+  scrollWrap: {
+    flexGrow: 1,
+    justifyContent: 'center',
   },
   card: {
     backgroundColor: palette.surfaceContainerLowest,
@@ -255,7 +286,7 @@ const styles = StyleSheet.create({
   },
   dayToday: {
     borderWidth: 2,
-    borderColor: palette.rose,
+    borderColor: palette.primary,
   },
   dayDisabled: {
     opacity: 0.35,

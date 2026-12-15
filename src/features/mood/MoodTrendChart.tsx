@@ -10,6 +10,7 @@ import {
   todayCalendarDate,
 } from '../../lib/prediction';
 import { DailyLog, MoodId } from '../../lib/storage';
+import { useFlowlyStore } from '../../lib/store';
 import { CyclePhase, palette, phaseAccents, typography } from '../../theme/tokens';
 
 interface MoodTrendChartProps {
@@ -111,24 +112,36 @@ export function MoodTrendChart({
   ];
   const pathData = buildSmoothPath(curvePoints);
 
+  const showFertileWindow = useFlowlyStore((s) => s.showFertileWindow);
   const legendPhases: { label: string; color: string; phase: CyclePhase }[] = [
-    { label: 'Period', color: palette.rose, phase: 'menstrual' },
-    { label: 'Follicular', color: palette.sage, phase: 'follicular' },
-    { label: 'Ovulation', color: palette.gold, phase: 'ovulation' },
-    { label: 'Luteal', color: palette.coral, phase: 'luteal' },
+    { label: 'Period', color: palette.roseRing, phase: 'menstrual' },
+    { label: 'Follicular', color: palette.sageRing, phase: 'follicular' },
+    {
+      label: showFertileWindow ? 'Ovulation' : 'Mid-cycle',
+      color: palette.goldRing,
+      phase: 'ovulation',
+    },
+    { label: 'Luteal', color: palette.coralRing, phase: 'luteal' },
   ];
 
   const hasAnyMoodLog = Object.values(dailyLogs).some((l) => Boolean(l.mood));
+  const chartSummary = hasAnyMoodLog
+    ? `Mood trend across your last 28 days of cycle phases. Current phase: ${phaseAccents[currentPhase].shortLabel}.`
+    : `Mood trend showing typical cycle rhythm. Current phase: ${phaseAccents[currentPhase].shortLabel}.`;
 
   return (
     <View style={styles.container}>
-      <Svg
-        width="100%"
-        height={118}
-        viewBox={`0 0 ${width} 118`}
+      <View
         accessible
-        accessibilityLabel="Mood trend across your cycle"
+        accessibilityRole="image"
+        accessibilityLabel={chartSummary}
       >
+        <Svg
+          width="100%"
+          height={118}
+          viewBox={`0 0 ${width} 118`}
+          importantForAccessibility="no-hide-descendants"
+        >
         <Line
           x1="0"
           x2={width}
@@ -179,6 +192,7 @@ export function MoodTrendChart({
           );
         })}
       </Svg>
+      </View>
 
       {!hasAnyMoodLog && (
         <Text style={[styles.hint, { fontFamily: typography.fontFamily.regular }]}>
@@ -190,8 +204,17 @@ export function MoodTrendChart({
         {legendPhases.map((item) => {
           const active = item.phase === currentPhase;
           return (
-            <View key={item.label} style={styles.legendItem}>
-              <View style={[styles.dot, { backgroundColor: item.color }]} />
+            <View
+              key={item.label}
+              accessible
+              accessibilityLabel={`${item.label}${active ? ', current phase' : ''}`}
+              style={styles.legendItem}
+            >
+              <View
+                style={[styles.dot, { backgroundColor: item.color }]}
+                accessible={false}
+                importantForAccessibility="no-hide-descendants"
+              />
               <Text
                 style={[
                   styles.legendText,
@@ -220,13 +243,15 @@ const styles = StyleSheet.create({
   },
   hint: {
     ...typography.bodySm,
-    color: palette.mutedText,
+    color: palette.onSurfaceVariant,
     textAlign: 'center',
   },
   legendRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     justifyContent: 'space-between',
     alignItems: 'center',
+    gap: 8,
     paddingTop: 4,
   },
   legendItem: {

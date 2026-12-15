@@ -1,0 +1,411 @@
+/* eslint-disable @typescript-eslint/no-require-imports */
+import React from 'react';
+import { AccessibilityInfo } from 'react-native';
+import { fireEvent, render } from '@testing-library/react-native';
+import { CycleRing } from '../../components/CycleRing';
+import { BotanicalIllustration } from '../../components/Illustrations';
+import { RoseSlider } from '../../components/RoseSlider';
+import { RoseSwitch } from '../../components/RoseSwitch';
+import { TopBar } from '../../components/TopBar';
+import { ToastBanner } from '../../components/ToastBanner';
+import HomeScreen from '../../app/(tabs)/index';
+import CalendarScreen from '../../app/(tabs)/calendar';
+import ReliefScreen from '../../app/(tabs)/relief';
+import MoodScreen from '../../app/(tabs)/mood';
+import NutritionScreen from '../../app/(tabs)/nutrition';
+import ConsentScreen from '../../app/consent';
+import OnboardingScreen from '../../app/onboarding';
+import RecoveryScreen from '../../app/recovery';
+import PrivacySettingsScreen from '../../app/privacy';
+import SettingsScreen from '../../app/settings';
+import { useFlowlyStore } from '../store';
+import { CURRENT_POLICY_VERSION } from '../storage';
+import { todayCalendarDate } from '../prediction';
+
+jest.mock('react-native', () => {
+  const ReactLib = require('react');
+  const makeHost = (name: string) =>
+    ReactLib.forwardRef(({ children, style, ...rest }: any, ref: any) =>
+      ReactLib.createElement(
+        name,
+        {
+          ...rest,
+          ref,
+          style: typeof style === 'function' ? style({ pressed: false, focused: false }) : style,
+        },
+        typeof children === 'function' ? children({ pressed: false, focused: false }) : children
+      )
+    );
+
+  const View = makeHost('View');
+  const Text = makeHost('Text');
+  const Pressable = makeHost('Pressable');
+  const ScrollView = makeHost('ScrollView');
+  const TextInput = makeHost('TextInput');
+  const KeyboardAvoidingView = makeHost('KeyboardAvoidingView');
+  const Switch = makeHost('Switch');
+  const Modal = ({ visible, children, ...rest }: any) =>
+    visible ? ReactLib.createElement('Modal', { visible, ...rest }, children) : null;
+
+  return {
+    View,
+    Text,
+    Pressable,
+    ScrollView,
+    TextInput,
+    KeyboardAvoidingView,
+    Switch,
+    Modal,
+    Platform: {
+      OS: 'android',
+      select: (map: Record<string, unknown>) => map.android ?? map.default,
+    },
+    PixelRatio: {
+      getFontScale: () => 1,
+    },
+    StyleSheet: {
+      create: <T,>(styles: T) => styles,
+      flatten: (s: unknown) => (Array.isArray(s) ? Object.assign({}, ...s.filter(Boolean)) : s || {}),
+      absoluteFill: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 },
+    },
+    AccessibilityInfo: {
+      announceForAccessibility: jest.fn(),
+      setAccessibilityFocus: jest.fn(),
+    },
+    Linking: {
+      openURL: jest.fn(() => Promise.resolve()),
+      openSettings: jest.fn(() => Promise.resolve()),
+    },
+    findNodeHandle: jest.fn(() => 1),
+  };
+});
+
+jest.mock('react-native-safe-area-context', () => {
+  const ReactLib = require('react');
+  return {
+    SafeAreaView: ({ children, ...rest }: any) => ReactLib.createElement('SafeAreaView', rest, children),
+    useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
+  };
+});
+
+jest.mock('@expo/vector-icons', () => {
+  const ReactLib = require('react');
+  return {
+    MaterialIcons: (props: any) => ReactLib.createElement('MaterialIcons', props),
+  };
+});
+
+jest.mock('react-native-svg', () => {
+  const ReactLib = require('react');
+  const mk = (tag: string) => (props: any) => ReactLib.createElement(tag, props, props.children);
+  return {
+    __esModule: true,
+    default: mk('Svg'),
+    Circle: mk('Circle'),
+    Ellipse: mk('Ellipse'),
+    Line: mk('Line'),
+    Path: mk('Path'),
+    Rect: mk('Rect'),
+  };
+});
+
+jest.mock('react-native-reanimated', () => {
+  const ReactLib = require('react');
+  return {
+    __esModule: true,
+    default: {
+      View: (props: any) => ReactLib.createElement('AnimatedView', props, props.children),
+    },
+    useAnimatedStyle: (fn: () => unknown) => fn(),
+    useReducedMotion: () => true,
+    useSharedValue: (v: unknown) => ({ value: v }),
+    withRepeat: (v: unknown) => v,
+    withSequence: (v: unknown) => v,
+    withTiming: (v: unknown) => v,
+  };
+});
+
+jest.mock('expo-router', () => ({
+  router: {
+    push: jest.fn(),
+    replace: jest.fn(),
+    back: jest.fn(),
+  },
+  Redirect: ({ href }: { href: string }) => {
+    const ReactLib = require('react');
+    return ReactLib.createElement('Redirect', { href });
+  },
+}));
+
+jest.mock('expo-haptics', () => ({
+  selectionAsync: jest.fn(() => Promise.resolve()),
+  impactAsync: jest.fn(() => Promise.resolve()),
+  notificationAsync: jest.fn(() => Promise.resolve()),
+  ImpactFeedbackStyle: { Light: 'light', Medium: 'medium' },
+  NotificationFeedbackType: { Success: 'success' },
+}));
+
+jest.mock('expo-audio', () => ({
+  useAudioPlayer: () => ({
+    play: jest.fn(),
+    pause: jest.fn(),
+    seekTo: jest.fn(),
+  }),
+  useAudioPlayerStatus: () => ({
+    playing: false,
+    currentTime: 0,
+    duration: 12,
+    didJustFinish: false,
+  }),
+}));
+
+jest.mock('expo-notifications', () => ({
+  AndroidImportance: { DEFAULT: 3 },
+  SchedulableTriggerInputTypes: { DATE: 'date', DAILY: 'daily' },
+  setNotificationHandler: jest.fn(),
+  getPermissionsAsync: jest.fn(async () => ({ status: 'undetermined' })),
+  requestPermissionsAsync: jest.fn(async () => ({ status: 'denied' })),
+  setNotificationChannelAsync: jest.fn(async () => {}),
+  cancelAllScheduledNotificationsAsync: jest.fn(async () => {}),
+  scheduleNotificationAsync: jest.fn(async () => 'id'),
+  getAllScheduledNotificationsAsync: jest.fn(async () => []),
+}));
+
+jest.mock('@react-native-async-storage/async-storage', () => ({
+  getItem: jest.fn(async () => null),
+  setItem: jest.fn(async () => {}),
+  removeItem: jest.fn(async () => {}),
+}));
+
+jest.mock('expo-secure-store', () => ({
+  getItemAsync: jest.fn(async () => null),
+  setItemAsync: jest.fn(async () => {}),
+  deleteItemAsync: jest.fn(async () => {}),
+}));
+
+jest.mock('expo-crypto', () => ({
+  getRandomValues: (arr: Uint8Array) => {
+    for (let i = 0; i < arr.length; i++) arr[i] = (i * 17 + 3) & 255;
+    return arr;
+  },
+}));
+
+jest.mock('expo/virtual/env', () => ({ env: process.env }));
+jest.mock('../../../assets/audio/warm-rain-chimes.wav', () => 1);
+
+jest.mock('expo-file-system', () => ({
+  File: jest.fn(),
+  Paths: { cache: 'file:///cache' },
+}));
+
+jest.mock('expo-sharing', () => ({
+  isAvailableAsync: jest.fn(async () => false),
+  shareAsync: jest.fn(async () => {}),
+}));
+
+type JsonNode = {
+  type: string;
+  props: Record<string, any>;
+  children: (JsonNode | string)[];
+};
+
+function collectNodes(node: JsonNode | JsonNode[] | string | null): JsonNode[] {
+  if (!node || typeof node === 'string') return [];
+  if (Array.isArray(node)) return node.flatMap(collectNodes);
+  return [node, ...(node.children || []).flatMap(collectNodes)];
+}
+
+function extractText(node: JsonNode | string): string {
+  if (typeof node === 'string') return node;
+  return (node.children || []).map(extractText).join(' ').trim();
+}
+
+function assertTreeAccessible(rootJson: JsonNode | JsonNode[] | null, label: string) {
+  const nodes = collectNodes(rootJson);
+
+  for (const n of nodes) {
+    // 1. Font scaling must never be disabled
+    expect(n.props.allowFontScaling).not.toBe(false);
+
+    // 2. Every interactive Pressable with onPress (excluding explicit modal close backdrops labeled below) must have role + label or text
+    if (
+      (n.type === 'Pressable' || n.type === 'Switch') &&
+      typeof n.props.onPress === 'function' &&
+      n.props.accessible !== false
+    ) {
+      expect({ screen: label, hasRole: Boolean(n.props.accessibilityRole) }).toEqual({
+        screen: label,
+        hasRole: true,
+      });
+      const hasAccessibleLabel = Boolean(
+        (n.props.accessibilityLabel && String(n.props.accessibilityLabel).trim().length > 0) ||
+          extractText(n).length > 0
+      );
+      expect({ screen: label, role: n.props.accessibilityRole, hasAccessibleLabel }).toEqual({
+        screen: label,
+        role: n.props.accessibilityRole,
+        hasAccessibleLabel: true,
+      });
+    }
+  }
+}
+
+describe('Accessibility semantics audit across Flowly components and screens', () => {
+  beforeEach(() => {
+    const today = todayCalendarDate();
+    useFlowlyStore.setState({
+      hydrated: true,
+      recoveryError: null,
+      hasCompletedOnboarding: true,
+      showFertileWindow: false,
+      consent: {
+        coreProcessingAccepted: true,
+        remindersAccepted: false,
+        syncAccepted: false,
+        policyVersion: CURRENT_POLICY_VERSION,
+        updatedAt: '2026-12-15T00:00:00.000Z',
+      },
+      periods: [{ id: 'p-1', startDate: today }],
+      dailyLogs: {
+        [today]: {
+          date: today,
+          flow: 'Light',
+          symptoms: ['Cramps'],
+          mood: 'Calm',
+          painLevel: 4,
+          notes: '',
+        },
+      },
+    });
+  });
+
+  it('exposes single summary accessibilityLabel on CycleRing respecting showFertileWindow and hides inner graphics', async () => {
+    const offView = await render(
+      <CycleRing
+        cycleDay={14}
+        cycleLength={28}
+        periodLength={5}
+        ovulationDay={14}
+        phase="ovulation"
+        showFertileWindow={false}
+      />
+    );
+    const offNodes = collectNodes(offView.toJSON() as JsonNode);
+    const ringRootOff = offNodes[0];
+    expect(ringRootOff.props.accessible).toBe(true);
+    expect(ringRootOff.props.accessibilityRole).toBe('image');
+    expect(ringRootOff.props.accessibilityLabel).toBe('Day 14 of 28, mid-cycle phase');
+    expect(
+      offNodes.some((n) => n.props.importantForAccessibility === 'no-hide-descendants')
+    ).toBe(true);
+
+    const onView = await render(
+      <CycleRing
+        cycleDay={14}
+        cycleLength={28}
+        periodLength={5}
+        ovulationDay={14}
+        phase="ovulation"
+        showFertileWindow={true}
+      />
+    );
+    const onRoot = collectNodes(onView.toJSON() as JsonNode)[0];
+    expect(onRoot.props.accessibilityLabel).toBe('Day 14 of 28, est. ovulation window');
+  });
+
+  it('hides decorative BotanicalIllustration from screen readers', async () => {
+    const tree = await render(<BotanicalIllustration kind="welcome" />);
+    const root = collectNodes(tree.toJSON() as JsonNode)[0];
+    expect(root.props.accessible).toBe(false);
+    expect(root.props.importantForAccessibility).toBe('no-hide-descendants');
+  });
+
+  it('provides single-pointer decrement/increment buttons alongside RoseSlider and exposes RoseSwitch role/state', async () => {
+    const onChange = jest.fn();
+    const slider = await render(<RoseSlider value={5} onChange={onChange} />);
+    const sliderNodes = collectNodes(slider.toJSON() as JsonNode);
+
+    const decBtn = sliderNodes.find((n) => n.props.accessibilityLabel === 'Decrease pain level');
+    const incBtn = sliderNodes.find((n) => n.props.accessibilityLabel === 'Increase pain level');
+    const adjustable = sliderNodes.find((n) => n.props.accessibilityRole === 'adjustable');
+    expect(decBtn).toBeDefined();
+    expect(incBtn).toBeDefined();
+    expect(adjustable).toBeDefined();
+    // Ensure tick buttons are NOT trapped inside the adjustable View
+    expect(collectNodes(adjustable!).some((n) => n.props.accessibilityRole === 'button')).toBe(false);
+
+    await fireEvent.press(slider.getByLabelText('Increase pain level'));
+    expect(onChange).toHaveBeenCalledWith(6);
+
+    const sw = await render(
+      <RoseSwitch value={false} onValueChange={jest.fn()} accessibilityLabel="Test toggle" />
+    );
+    const swNode = collectNodes(sw.toJSON() as JsonNode).find(
+      (n) => n.props.accessibilityRole === 'switch'
+    );
+    expect(swNode?.props.accessibilityState).toEqual({ checked: false });
+  });
+
+  it('announces ToastBanner updates via AccessibilityInfo and exposes TopBar header semantics', async () => {
+    useFlowlyStore.setState({ toastMessage: 'Saved cleanly' });
+    await render(<ToastBanner />);
+    expect(AccessibilityInfo.announceForAccessibility).toHaveBeenCalledWith('Saved cleanly');
+
+    const topBar = await render(<TopBar mode="back" title="Privacy" />);
+    assertTreeAccessible(topBar.toJSON() as JsonNode, 'TopBar');
+    const topNodes = collectNodes(topBar.toJSON() as JsonNode);
+    expect(topNodes.some((n) => n.props.accessibilityRole === 'header')).toBe(true);
+  });
+
+  it('validates Consent, Onboarding, and Recovery semantics and disabled states', async () => {
+    useFlowlyStore.setState({ consent: null });
+    const consentView = await render(<ConsentScreen />);
+    const consentJson = consentView.toJSON() as JsonNode;
+    assertTreeAccessible(consentJson, 'ConsentScreen');
+    const continueBtn = consentView.getByLabelText('Continue with selected privacy preferences');
+    expect(continueBtn.props.accessibilityState).toEqual({ disabled: true });
+
+    const onboardingView = await render(<OnboardingScreen />);
+    assertTreeAccessible(onboardingView.toJSON() as JsonNode, 'OnboardingScreen');
+
+    useFlowlyStore.setState({ recoveryError: { reason: 'corrupt_blob', message: 'Cannot decrypt' } });
+    const recoveryView = await render(<RecoveryScreen />);
+    assertTreeAccessible(recoveryView.toJSON() as JsonNode, 'RecoveryScreen');
+  });
+
+  it('validates Home, Calendar non-color cues, Relief, Mood helpline dialer labels, Nutrition, Privacy, and Settings', async () => {
+    const home = await render(<HomeScreen />);
+    const homeJson = home.toJSON() as JsonNode;
+    assertTreeAccessible(homeJson, 'HomeScreen');
+    expect(collectNodes(homeJson).some((n) => n.props.accessibilityRole === 'progressbar')).toBe(true);
+
+    const cal = await render(<CalendarScreen />);
+    const calJson = cal.toJSON() as JsonNode;
+    assertTreeAccessible(calJson, 'CalendarScreen');
+    const calText = extractText(calJson);
+    expect(calText).toContain('●');
+    expect(calText).toContain('◦');
+
+    const relief = await render(<ReliefScreen />);
+    assertTreeAccessible(relief.toJSON() as JsonNode, 'ReliefScreen');
+
+    const mood = await render(<MoodScreen />);
+    assertTreeAccessible(mood.toJSON() as JsonNode, 'MoodScreen');
+    await fireEvent.press(mood.getByLabelText('If you are struggling, view India national mental health helpline numbers'));
+    const moodModalJson = mood.toJSON() as JsonNode;
+    const moodNodes = collectNodes(moodModalJson);
+    const helplineBtn = moodNodes.find((n) =>
+      String(n.props.accessibilityLabel || '').includes('14416')
+    );
+    expect(helplineBtn?.props.accessibilityLabel).toContain('Opens phone dialer');
+
+    const nutrition = await render(<NutritionScreen />);
+    assertTreeAccessible(nutrition.toJSON() as JsonNode, 'NutritionScreen');
+
+    const privacy = await render(<PrivacySettingsScreen />);
+    assertTreeAccessible(privacy.toJSON() as JsonNode, 'PrivacySettingsScreen');
+
+    const settings = await render(<SettingsScreen />);
+    assertTreeAccessible(settings.toJSON() as JsonNode, 'SettingsScreen');
+  });
+});

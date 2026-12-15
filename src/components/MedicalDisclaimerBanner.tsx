@@ -1,13 +1,14 @@
 import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { MEDICAL_BANNER_TEXT } from '../content/legal';
 import { palette, radii, spacing, typography } from '../theme/tokens';
+import { FocusablePressable } from './FocusablePressable';
 
 export function MedicalDisclaimerBanner() {
   return (
-    <Pressable
+    <FocusablePressable
       accessibilityRole="button"
       accessibilityLabel="Medical disclaimer. Tap to read full details."
       onPress={() => router.push('/medical-disclaimer')}
@@ -17,6 +18,7 @@ export function MedicalDisclaimerBanner() {
         name="info-outline"
         size={19}
         color={palette.onSecondaryFixedVariant}
+        importantForAccessibility="no-hide-descendants"
       />
       <View style={styles.textCol}>
         <Text style={[styles.text, { fontFamily: typography.fontFamily.regular }]}>
@@ -30,8 +32,9 @@ export function MedicalDisclaimerBanner() {
         name="chevron-right"
         size={20}
         color={palette.onSecondaryFixedVariant}
+        importantForAccessibility="no-hide-descendants"
       />
-    </Pressable>
+    </FocusablePressable>
   );
 }
 
@@ -41,7 +44,7 @@ const styles = StyleSheet.create({
     borderRadius: radii.default,
     backgroundColor: palette.surfaceContainerLow,
     borderWidth: 1,
-    borderColor: palette.outlineVariant,
+    borderColor: palette.outline,
     paddingHorizontal: spacing.md,
     paddingVertical: 10,
     flexDirection: 'row',

@@ -18,7 +18,7 @@ export const palette = {
   // Stitch Material-inspired warm botanical tokens
   primary: '#A72E4A',
   onPrimary: '#FFFFFF',
-  primaryContainer: '#C74762',
+  primaryContainer: '#B83A5A',
   onPrimaryContainer: '#FFFBFF',
   primaryFixed: '#FFD9DD',
   primaryFixedDim: '#FFB2BC',
@@ -36,12 +36,21 @@ export const palette = {
 
   tertiary: '#3E6447',
   onTertiary: '#FFFFFF',
-  tertiaryContainer: '#567E5E',
+  tertiaryContainer: '#486F50',
   onTertiaryContainer: '#F6FFF4',
   tertiaryFixed: '#C1EDC8',
   tertiaryFixedDim: '#A6D1AD',
   onTertiaryFixed: '#00210C',
   onTertiaryFixedVariant: '#284F33',
+
+  // High-contrast UI graphics / ring / chart / focus tokens (all >=3:1 on cards & tracks)
+  roseRing: '#CF3F5E',
+  sageRing: '#497552',
+  goldRing: '#9A650C',
+  coralRing: '#C24B3C',
+  focusRing: '#A72E4A',
+  backdrop: 'rgba(59, 42, 46, 0.42)',
+  tertiaryFixedTint: 'rgba(193, 237, 200, 0.42)',
 
   // Soft gold tints for ovulation phase accents
   goldFixed: '#FDECC8',
@@ -201,7 +210,7 @@ export const phaseAccents: Record<CyclePhase, PhaseAccent> = {
     accentDeep: palette.primary,
     tint: palette.primaryFixed,
     onTint: palette.onPrimaryFixedVariant,
-    ringColor: palette.rose,
+    ringColor: palette.roseRing,
   },
   follicular: {
     phase: 'follicular',
@@ -211,7 +220,7 @@ export const phaseAccents: Record<CyclePhase, PhaseAccent> = {
     accentDeep: palette.tertiary,
     tint: palette.tertiaryFixed,
     onTint: palette.onTertiaryFixedVariant,
-    ringColor: palette.sage,
+    ringColor: palette.sageRing,
   },
   ovulation: {
     phase: 'ovulation',
@@ -221,7 +230,7 @@ export const phaseAccents: Record<CyclePhase, PhaseAccent> = {
     accentDeep: palette.goldDeep,
     tint: palette.goldFixed,
     onTint: palette.goldDeep,
-    ringColor: palette.gold,
+    ringColor: palette.goldRing,
   },
   luteal: {
     phase: 'luteal',
@@ -231,7 +240,7 @@ export const phaseAccents: Record<CyclePhase, PhaseAccent> = {
     accentDeep: palette.secondary,
     tint: palette.secondaryFixed,
     onTint: palette.onSecondaryFixedVariant,
-    ringColor: palette.coral,
+    ringColor: palette.coralRing,
   },
 };
 

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Modal, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
 import Animated, {
   useAnimatedStyle,
@@ -8,6 +8,8 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
+import { FocusablePressable } from '../../components/FocusablePressable';
+import { useModalFocus } from '../../lib/useModalFocus';
 import { palette, radii, shadows, spacing, typography } from '../../theme/tokens';
 
 interface BreathingExerciseModalProps {
@@ -30,6 +32,7 @@ export function BreathingExerciseModal({
   onClose,
 }: BreathingExerciseModalProps) {
   const reducedMotion = useReducedMotion();
+  const focusTitleRef = useModalFocus(visible);
   const [running, setRunning] = useState(false);
   const [secondsRemaining, setSecondsRemaining] = useState(TOTAL_DURATION_SECONDS);
   const [step, setStep] = useState<BreathStep>('Inhale');
@@ -107,65 +110,95 @@ export function BreathingExerciseModal({
     <Modal
       visible={visible}
       transparent
-      animationType="slide"
+      animationType={reducedMotion ? 'none' : 'slide'}
       onRequestClose={handleClose}
     >
-      <View style={styles.backdrop}>
+      <View style={styles.backdrop} accessibilityViewIsModal>
         <View style={styles.sheet}>
-          <View style={styles.handle} />
+          <View
+            style={styles.handle}
+            accessible={false}
+            importantForAccessibility="no-hide-descendants"
+          />
           <View style={styles.header}>
-            <View>
+            <View style={{ flex: 1 }}>
               <Text style={[styles.eyebrow, { fontFamily: typography.fontFamily.semiBold }]}>
                 4-7-8 Guided Breath
               </Text>
-              <Text style={[styles.title, { fontFamily: typography.fontFamily.bold }]}>
+              <Text
+                ref={focusTitleRef}
+                accessibilityRole="header"
+                style={[styles.title, { fontFamily: typography.fontFamily.bold }]}
+              >
                 Slow Nervous System Reset
               </Text>
             </View>
-            <Pressable
+            <FocusablePressable
               accessibilityRole="button"
               accessibilityLabel="Close breathing exercise"
               onPress={handleClose}
               style={styles.closeBtn}
             >
-              <MaterialIcons name="close" size={24} color={palette.onSurfaceVariant} />
-            </Pressable>
+              <MaterialIcons
+                name="close"
+                size={24}
+                color={palette.onSurfaceVariant}
+                importantForAccessibility="no-hide-descendants"
+              />
+            </FocusablePressable>
           </View>
 
-          <View style={styles.orbitContainer}>
-            <Animated.View style={[styles.outerHalo, circleStyle]} />
-            <View style={styles.innerOrb}>
-              <Text style={[styles.phaseWord, { fontFamily: typography.fontFamily.bold }]}>
-                {running ? step : 'Ready'}
-              </Text>
-              <Text style={[styles.countText, { fontFamily: typography.fontFamily.extraBold }]}>
-                {running ? `${stepSecondsLeft}s` : '4 • 7 • 8'}
-              </Text>
+          <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollBody}>
+            <View style={styles.orbitContainer}>
+              <Animated.View
+                style={[styles.outerHalo, circleStyle]}
+                accessible={false}
+                importantForAccessibility="no-hide-descendants"
+              />
+              <View
+                style={styles.innerOrb}
+                accessible
+                accessibilityLabel={
+                  running
+                    ? `${step}, ${stepSecondsLeft} seconds`
+                    : 'Ready, 4 7 8 breathing pattern'
+                }
+              >
+                <Text style={[styles.phaseWord, { fontFamily: typography.fontFamily.bold }]}>
+                  {running ? step : 'Ready'}
+                </Text>
+                <Text style={[styles.countText, { fontFamily: typography.fontFamily.extraBold }]}>
+                  {running ? `${stepSecondsLeft}s` : '4 • 7 • 8'}
+                </Text>
+              </View>
             </View>
-          </View>
 
-          <Text style={[styles.guideCopy, { fontFamily: typography.fontFamily.regular }]}>
-            {step === 'Inhale'
-              ? 'Breathe in softly through your nose for 4 seconds.'
-              : step === 'Hold'
-                ? 'Hold gently without tensing your shoulders for 7 seconds.'
-                : 'Exhale slowly through softly parted lips for 8 seconds.'}
-          </Text>
+            <Text
+              accessibilityLiveRegion={running ? 'polite' : 'none'}
+              style={[styles.guideCopy, { fontFamily: typography.fontFamily.regular }]}
+            >
+              {step === 'Inhale'
+                ? 'Breathe in softly through your nose for 4 seconds.'
+                : step === 'Hold'
+                  ? 'Hold gently without tensing your shoulders for 7 seconds.'
+                  : 'Exhale slowly through softly parted lips for 8 seconds.'}
+            </Text>
 
-          <View style={styles.metaRow}>
-            <View style={styles.metaPill}>
-              <Text style={[styles.metaText, { fontFamily: typography.fontFamily.semiBold }]}>
-                Time left: {mins}:{secs}
-              </Text>
+            <View style={styles.metaRow}>
+              <View style={styles.metaPill}>
+                <Text style={[styles.metaText, { fontFamily: typography.fontFamily.semiBold }]}>
+                  Time left: {mins}:{secs}
+                </Text>
+              </View>
+              <View style={styles.metaPill}>
+                <Text style={[styles.metaText, { fontFamily: typography.fontFamily.semiBold }]}>
+                  Cycles: {completedCycles}
+                </Text>
+              </View>
             </View>
-            <View style={styles.metaPill}>
-              <Text style={[styles.metaText, { fontFamily: typography.fontFamily.semiBold }]}>
-                Cycles: {completedCycles}
-              </Text>
-            </View>
-          </View>
+          </ScrollView>
 
-          <Pressable
+          <FocusablePressable
             accessibilityRole="button"
             accessibilityLabel={running ? 'Pause breathing exercise' : 'Start breathing exercise'}
             onPress={() => {
@@ -178,11 +211,12 @@ export function BreathingExerciseModal({
               name={running ? 'pause' : 'play-arrow'}
               size={22}
               color={palette.onTertiaryContainer}
+              importantForAccessibility="no-hide-descendants"
             />
             <Text style={[styles.ctaText, { fontFamily: typography.fontFamily.bold }]}>
               {running ? 'Pause breathing' : 'Begin guided breathing'}
             </Text>
-          </Pressable>
+          </FocusablePressable>
         </View>
       </View>
     </Modal>
@@ -192,7 +226,7 @@ export function BreathingExerciseModal({
 const styles = StyleSheet.create({
   backdrop: {
     flex: 1,
-    backgroundColor: 'rgba(59, 42, 46, 0.42)',
+    backgroundColor: palette.backdrop,
     justifyContent: 'flex-end',
   },
   sheet: {
@@ -201,8 +235,12 @@ const styles = StyleSheet.create({
     borderTopRightRadius: radii.lg,
     padding: spacing.lg,
     paddingBottom: spacing.xl,
+    maxHeight: '90%',
     gap: spacing.md,
     ...shadows.sheet,
+  },
+  scrollBody: {
+    gap: spacing.md,
   },
   handle: {
     width: 44,
@@ -244,12 +282,14 @@ const styles = StyleSheet.create({
     opacity: 0.75,
   },
   innerOrb: {
-    width: 112,
-    height: 112,
+    minWidth: 112,
+    minHeight: 112,
+    paddingHorizontal: 16,
+    paddingVertical: 14,
     borderRadius: radii.full,
     backgroundColor: palette.surfaceContainerLowest,
     borderWidth: 3,
-    borderColor: palette.sage,
+    borderColor: palette.sageRing,
     alignItems: 'center',
     justifyContent: 'center',
     ...shadows.card,

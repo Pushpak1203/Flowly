@@ -1,5 +1,6 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
+import { useReducedMotion } from 'react-native-reanimated';
 import Svg, { Circle } from 'react-native-svg';
 import { CyclePhase, palette, phaseAccents, shadows, typography } from '../theme/tokens';
 
@@ -14,7 +15,7 @@ interface CycleRingProps {
 
 /**
  * Multi-phase SVG Cycle Ring matching Stitch Home Dashboard:
- * Menstrual (#E8607A), Follicular (#8FB996), optional Ovulation (#F2C56B), Luteal (#FF8A7A)
+ * Menstrual (roseRing), Follicular (sageRing), optional Ovulation (goldRing), Luteal (coralRing)
  * with a live day marker dot positioned around the circumference.
  */
 export function CycleRing({
@@ -25,6 +26,8 @@ export function CycleRing({
   phase,
   showFertileWindow = false,
 }: CycleRingProps) {
+  const reducedMotion = useReducedMotion();
+  void reducedMotion; // CycleRing renders statically without motion; respects OS reduce-motion preference.
   const size = 236;
   const center = size / 2;
   const radius = 98;
@@ -42,15 +45,15 @@ export function CycleRing({
 
   const segments = showFertileWindow
     ? [
-        { days: menstrualDays, color: palette.rose },
-        { days: follicularDays, color: palette.sage },
-        { days: ovulationDays, color: palette.gold },
-        { days: lutealDays, color: palette.coral },
+        { days: menstrualDays, color: palette.roseRing },
+        { days: follicularDays, color: palette.sageRing },
+        { days: ovulationDays, color: palette.goldRing },
+        { days: lutealDays, color: palette.coralRing },
       ]
     : [
-        { days: menstrualDays, color: palette.rose },
-        { days: follicularDays + ovulationDays, color: palette.sage },
-        { days: lutealDays, color: palette.coral },
+        { days: menstrualDays, color: palette.roseRing },
+        { days: follicularDays + ovulationDays, color: palette.sageRing },
+        { days: lutealDays, color: palette.coralRing },
       ];
 
   let offsetAcc = 0;
@@ -92,34 +95,41 @@ export function CycleRing({
     <View
       style={styles.container}
       accessible
-      accessibilityLabel={`${displayPhaseLabel}, Day ${cycleDay} of ${cycleLength}-day cycle`}
+      accessibilityRole="image"
+      accessibilityLabel={`Day ${cycleDay} of ${cycleLength}, ${displayPhaseLabel.toLowerCase()}`}
     >
-      <Svg
-        width={size}
-        height={size}
-        viewBox={`0 0 ${size} ${size}`}
-        style={{ transform: [{ rotate: '-90deg' }] }}
-      >
-        <Circle
-          cx={center}
-          cy={center}
-          r={radius}
-          fill="none"
-          stroke={palette.surfaceContainer}
-          strokeWidth={14}
-        />
-        {renderedArcs}
-        <Circle
-          cx={dotX}
-          cy={dotY}
-          r={9}
-          fill={palette.surfaceContainerLowest}
-          stroke={accent.accentDeep}
-          strokeWidth={4}
-        />
-      </Svg>
+      <View accessible={false} importantForAccessibility="no-hide-descendants">
+        <Svg
+          width={size}
+          height={size}
+          viewBox={`0 0 ${size} ${size}`}
+          style={{ transform: [{ rotate: '-90deg' }] }}
+        >
+          <Circle
+            cx={center}
+            cy={center}
+            r={radius}
+            fill="none"
+            stroke={palette.surfaceContainer}
+            strokeWidth={14}
+          />
+          {renderedArcs}
+          <Circle
+            cx={dotX}
+            cy={dotY}
+            r={9}
+            fill={palette.surfaceContainerLowest}
+            stroke={accent.accentDeep}
+            strokeWidth={4}
+          />
+        </Svg>
+      </View>
 
-      <View style={styles.innerCard}>
+      <View
+        style={styles.innerCard}
+        accessible={false}
+        importantForAccessibility="no-hide-descendants"
+      >
         <View style={[styles.phasePill, { backgroundColor: accent.tint }]}>
           <Text
             style={[
@@ -161,13 +171,15 @@ const styles = StyleSheet.create({
   },
   innerCard: {
     position: 'absolute',
-    width: 174,
-    height: 174,
+    minWidth: 174,
+    minHeight: 174,
+    maxWidth: 204,
     borderRadius: 9999,
     backgroundColor: palette.surfaceContainerLowest,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 14,
+    paddingVertical: 12,
     ...shadows.card,
   },
   phasePill: {
@@ -178,14 +190,17 @@ const styles = StyleSheet.create({
   },
   phaseText: {
     ...typography.labelMd,
+    textAlign: 'center',
   },
   dayTitle: {
     ...typography.displayLgMobile,
     color: palette.onSurface,
+    textAlign: 'center',
   },
   cycleSub: {
     ...typography.bodySm,
     color: palette.onSurfaceVariant,
     marginTop: 2,
+    textAlign: 'center',
   },
 });

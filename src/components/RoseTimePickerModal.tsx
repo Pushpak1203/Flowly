@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
+import { FocusablePressable } from './FocusablePressable';
+import { useModalFocus } from '../lib/useModalFocus';
 import { palette, radii, shadows, spacing, typography } from '../theme/tokens';
 
 interface RoseTimePickerModalProps {
@@ -36,6 +38,7 @@ export function RoseTimePickerModal({
 }: RoseTimePickerModalProps) {
   const [draftHour, setDraftHour] = useState(hour);
   const [draftMinute, setDraftMinute] = useState(minute);
+  const focusTitleRef = useModalFocus(visible);
 
   const adjustHour = (delta: number) => {
     setDraftHour((h) => (h + delta + 24) % 24);
@@ -52,129 +55,157 @@ export function RoseTimePickerModal({
       animationType="fade"
       onRequestClose={onClose}
     >
-      <Pressable style={styles.backdrop} onPress={onClose}>
-        <Pressable style={styles.card} onPress={(e) => e.stopPropagation()}>
-          <View style={styles.header}>
-            <Text style={[styles.title, { fontFamily: typography.fontFamily.bold }]}>
-              Daily reminder time
-            </Text>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Close time picker"
-              onPress={onClose}
-              style={styles.closeBtn}
-            >
-              <MaterialIcons name="close" size={22} color={palette.onSurfaceVariant} />
-            </Pressable>
-          </View>
-
-          <View style={styles.stepperRow}>
-            <View style={styles.stepperCol}>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Increase hour"
-                onPress={() => adjustHour(1)}
-                style={styles.stepBtn}
+      <View style={styles.backdrop} accessibilityViewIsModal>
+        <Pressable
+          style={StyleSheet.absoluteFill}
+          onPress={onClose}
+          accessibilityRole="button"
+          accessibilityLabel="Close time picker"
+        />
+        <ScrollView
+          contentContainerStyle={styles.scrollWrap}
+          showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+        >
+          <View style={styles.card}>
+            <View style={styles.header}>
+              <Text
+                ref={focusTitleRef}
+                accessibilityRole="header"
+                style={[styles.title, { fontFamily: typography.fontFamily.bold }]}
               >
-                <MaterialIcons name="keyboard-arrow-up" size={26} color={palette.primary} />
-              </Pressable>
-              <Text style={[styles.bigDigit, { fontFamily: typography.fontFamily.bold }]}>
-                {String(draftHour % 12 === 0 ? 12 : draftHour % 12).padStart(2, '0')}
+                Daily reminder time
               </Text>
-              <Pressable
+              <FocusablePressable
                 accessibilityRole="button"
-                accessibilityLabel="Decrease hour"
-                onPress={() => adjustHour(-1)}
-                style={styles.stepBtn}
+                accessibilityLabel="Close time picker"
+                onPress={onClose}
+                style={styles.closeBtn}
               >
-                <MaterialIcons name="keyboard-arrow-down" size={26} color={palette.primary} />
-              </Pressable>
+                <MaterialIcons
+                  name="close"
+                  size={22}
+                  color={palette.onSurfaceVariant}
+                  importantForAccessibility="no-hide-descendants"
+                />
+              </FocusablePressable>
             </View>
 
-            <Text style={[styles.colon, { fontFamily: typography.fontFamily.bold }]}>:</Text>
-
-            <View style={styles.stepperCol}>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Increase minutes by 15"
-                onPress={() => adjustMinute(15)}
-                style={styles.stepBtn}
-              >
-                <MaterialIcons name="keyboard-arrow-up" size={26} color={palette.primary} />
-              </Pressable>
-              <Text style={[styles.bigDigit, { fontFamily: typography.fontFamily.bold }]}>
-                {String(draftMinute).padStart(2, '0')}
-              </Text>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Decrease minutes by 15"
-                onPress={() => adjustMinute(-15)}
-                style={styles.stepBtn}
-              >
-                <MaterialIcons name="keyboard-arrow-down" size={26} color={palette.primary} />
-              </Pressable>
-            </View>
-
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Toggle AM or PM"
-              onPress={() => adjustHour(12)}
-              style={styles.ampmBtn}
-            >
-              <Text style={[styles.ampmText, { fontFamily: typography.fontFamily.bold }]}>
-                {draftHour >= 12 ? 'PM' : 'AM'}
-              </Text>
-            </Pressable>
-          </View>
-
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.presets}
-          >
-            {PRESET_TIMES.map((preset) => {
-              const active =
-                preset.hour === draftHour && preset.minute === draftMinute;
-              return (
-                <Pressable
-                  key={preset.label}
+            <View style={styles.stepperRow}>
+              <View style={styles.stepperCol}>
+                <FocusablePressable
                   accessibilityRole="button"
-                  accessibilityLabel={`Select ${preset.label}`}
-                  onPress={() => {
-                    setDraftHour(preset.hour);
-                    setDraftMinute(preset.minute);
-                  }}
-                  style={[styles.presetPill, active && styles.presetPillActive]}
+                  accessibilityLabel="Increase hour"
+                  onPress={() => adjustHour(1)}
+                  style={styles.stepBtn}
                 >
-                  <Text
-                    style={[
-                      styles.presetText,
-                      { fontFamily: typography.fontFamily.semiBold },
-                      active && styles.presetTextActive,
-                    ]}
-                  >
-                    {preset.label}
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </ScrollView>
+                  <MaterialIcons name="keyboard-arrow-up" size={26} color={palette.primary} importantForAccessibility="no-hide-descendants" />
+                </FocusablePressable>
+                <Text
+                  accessibilityLabel={`Hour ${String(draftHour % 12 === 0 ? 12 : draftHour % 12)}`}
+                  style={[styles.bigDigit, { fontFamily: typography.fontFamily.bold }]}
+                >
+                  {String(draftHour % 12 === 0 ? 12 : draftHour % 12).padStart(2, '0')}
+                </Text>
+                <FocusablePressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Decrease hour"
+                  onPress={() => adjustHour(-1)}
+                  style={styles.stepBtn}
+                >
+                  <MaterialIcons name="keyboard-arrow-down" size={26} color={palette.primary} importantForAccessibility="no-hide-descendants" />
+                </FocusablePressable>
+              </View>
 
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Save reminder time"
-            onPress={() => {
-              onConfirm(draftHour, draftMinute);
-              onClose();
-            }}
-            style={styles.saveBtn}
-          >
-            <Text style={[styles.saveText, { fontFamily: typography.fontFamily.bold }]}>
-              Set {formatTime12h(draftHour, draftMinute)}
-            </Text>
-          </Pressable>
-        </Pressable>
-      </Pressable>
+              <Text style={[styles.colon, { fontFamily: typography.fontFamily.bold }]} accessible={false}>:</Text>
+
+              <View style={styles.stepperCol}>
+                <FocusablePressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Increase minutes by 15"
+                  onPress={() => adjustMinute(15)}
+                  style={styles.stepBtn}
+                >
+                  <MaterialIcons name="keyboard-arrow-up" size={26} color={palette.primary} importantForAccessibility="no-hide-descendants" />
+                </FocusablePressable>
+                <Text
+                  accessibilityLabel={`Minutes ${String(draftMinute).padStart(2, '0')}`}
+                  style={[styles.bigDigit, { fontFamily: typography.fontFamily.bold }]}
+                >
+                  {String(draftMinute).padStart(2, '0')}
+                </Text>
+                <FocusablePressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Decrease minutes by 15"
+                  onPress={() => adjustMinute(-15)}
+                  style={styles.stepBtn}
+                >
+                  <MaterialIcons name="keyboard-arrow-down" size={26} color={palette.primary} importantForAccessibility="no-hide-descendants" />
+                </FocusablePressable>
+              </View>
+
+              <FocusablePressable
+                accessibilityRole="button"
+                accessibilityLabel={`Toggle AM or PM, currently ${draftHour >= 12 ? 'PM' : 'AM'}`}
+                onPress={() => adjustHour(12)}
+                style={styles.ampmBtn}
+              >
+                <Text style={[styles.ampmText, { fontFamily: typography.fontFamily.bold }]}>
+                  {draftHour >= 12 ? 'PM' : 'AM'}
+                </Text>
+              </FocusablePressable>
+            </View>
+
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.presets}
+            >
+              {PRESET_TIMES.map((preset) => {
+                const active =
+                  preset.hour === draftHour && preset.minute === draftMinute;
+                return (
+                  <FocusablePressable
+                    key={preset.label}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Select ${preset.label}`}
+                    accessibilityState={{ selected: active }}
+                    onPress={() => {
+                      setDraftHour(preset.hour);
+                      setDraftMinute(preset.minute);
+                    }}
+                    style={[styles.presetPill, active && styles.presetPillActive]}
+                  >
+                    <Text
+                      style={[
+                        styles.presetText,
+                        { fontFamily: typography.fontFamily.semiBold },
+                        active && styles.presetTextActive,
+                      ]}
+                    >
+                      {preset.label}
+                    </Text>
+                  </FocusablePressable>
+                );
+              })}
+            </ScrollView>
+
+            <FocusablePressable
+              accessibilityRole="button"
+              accessibilityLabel={`Save reminder time ${formatTime12h(draftHour, draftMinute)}`}
+              onPress={() => {
+                onConfirm(draftHour, draftMinute);
+                onClose();
+              }}
+              style={styles.saveBtn}
+            >
+              <Text style={[styles.saveText, { fontFamily: typography.fontFamily.bold }]}>
+                Set {formatTime12h(draftHour, draftMinute)}
+              </Text>
+            </FocusablePressable>
+          </View>
+        </ScrollView>
+      </View>
     </Modal>
   );
 }
@@ -182,9 +213,13 @@ export function RoseTimePickerModal({
 const styles = StyleSheet.create({
   backdrop: {
     flex: 1,
-    backgroundColor: 'rgba(59, 42, 46, 0.35)',
+    backgroundColor: palette.backdrop,
     justifyContent: 'center',
     padding: spacing.margin,
+  },
+  scrollWrap: {
+    flexGrow: 1,
+    justifyContent: 'center',
   },
   card: {
     backgroundColor: palette.surfaceContainerLowest,
@@ -258,11 +293,14 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     borderRadius: radii.full,
     backgroundColor: palette.surfaceContainerLow,
+    borderWidth: 1,
+    borderColor: palette.outline,
     justifyContent: 'center',
     alignItems: 'center',
   },
   presetPillActive: {
     backgroundColor: palette.primaryFixed,
+    borderColor: palette.primary,
   },
   presetText: {
     ...typography.labelMd,

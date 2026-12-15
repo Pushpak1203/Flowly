@@ -1,8 +1,9 @@
 import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { palette, radii, spacing, typography } from '../theme/tokens';
+import { FocusablePressable } from './FocusablePressable';
 
 interface TopBarProps {
   title?: string;
@@ -22,7 +23,7 @@ export function TopBar({
   if (mode === 'back') {
     return (
       <View style={styles.header}>
-        <Pressable
+        <FocusablePressable
           accessibilityRole="button"
           accessibilityLabel="Go back"
           android_ripple={{ color: palette.primaryFixed, borderless: true }}
@@ -32,15 +33,20 @@ export function TopBar({
             pressed && styles.pressed,
           ]}
         >
-          <MaterialIcons name="arrow-back" size={24} color={palette.onSurface} />
-        </Pressable>
+          <MaterialIcons
+            name="arrow-back"
+            size={24}
+            color={palette.onSurface}
+            importantForAccessibility="no-hide-descendants"
+          />
+        </FocusablePressable>
         <Text
+          accessibilityRole="header"
           style={[styles.backTitle, { fontFamily: typography.fontFamily.bold }]}
-          numberOfLines={1}
         >
           {title}
         </Text>
-        <View style={styles.spacer} />
+        <View style={styles.spacer} accessible={false} importantForAccessibility="no-hide-descendants" />
       </View>
     );
   }
@@ -48,13 +54,20 @@ export function TopBar({
   return (
     <View style={styles.header}>
       {centered ? (
-        <View style={styles.iconBtn} accessible={false}>
+        <View
+          style={styles.iconBtn}
+          accessible={false}
+          importantForAccessibility="no-hide-descendants"
+        >
           <MaterialIcons name="spa" size={24} color={accentColor} />
         </View>
       ) : (
         <View style={styles.brandLeft}>
-          <MaterialIcons name="spa" size={24} color={accentColor} />
+          <View accessible={false} importantForAccessibility="no-hide-descendants">
+            <MaterialIcons name="spa" size={24} color={accentColor} />
+          </View>
           <Text
+            accessibilityRole="header"
             style={[
               styles.brandTitle,
               { color: accentColor, fontFamily: typography.fontFamily.bold },
@@ -67,6 +80,7 @@ export function TopBar({
 
       {centered && (
         <Text
+          accessibilityRole="header"
           style={[
             styles.brandTitle,
             { color: accentColor, fontFamily: typography.fontFamily.bold },
@@ -76,7 +90,7 @@ export function TopBar({
         </Text>
       )}
 
-      <Pressable
+      <FocusablePressable
         accessibilityRole="button"
         accessibilityLabel="Reminders and Settings"
         android_ripple={{ color: palette.primaryFixed, borderless: true }}
@@ -87,8 +101,9 @@ export function TopBar({
           name="settings"
           size={24}
           color={palette.onSurfaceVariant}
+          importantForAccessibility="no-hide-descendants"
         />
-      </Pressable>
+      </FocusablePressable>
     </View>
   );
 }
@@ -116,6 +131,8 @@ const styles = StyleSheet.create({
     ...typography.headlineMd,
     color: palette.onSurface,
     letterSpacing: -0.3,
+    flex: 1,
+    textAlign: 'center',
   },
   iconBtn: {
     minWidth: 48,

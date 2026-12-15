@@ -11,11 +11,13 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialIcons } from '@expo/vector-icons';
 import { router } from 'expo-router';
+import { FocusablePressable } from '../components/FocusablePressable';
 import { RoseSwitch } from '../components/RoseSwitch';
 import { TopBar } from '../components/TopBar';
 import { CURRENT_POLICY_VERSION } from '../lib/storage';
 import { useFlowlyStore } from '../lib/store';
 import { syncClient } from '../lib/syncBridge';
+import { useModalFocus } from '../lib/useModalFocus';
 import type { SyncStatusSnapshot } from '../../client-sdk/src';
 import { palette, radii, shadows, spacing, typography } from '../theme/tokens';
 
@@ -44,8 +46,16 @@ export default function PrivacySettingsScreen() {
   const [deleteCloudFormOpen, setDeleteCloudFormOpen] = useState(false);
   const [deleteEmail, setDeleteEmail] = useState('');
   const [deletePassword, setDeletePassword] = useState('');
+  const [showDeletePassword, setShowDeletePassword] = useState(false);
   const [deleteConfirmText, setDeleteConfirmText] = useState('');
+  const [cloudFormError, setCloudFormError] = useState<string | null>(null);
+  const [focusedField, setFocusedField] = useState<string | null>(null);
   const [cloudBusy, setCloudBusy] = useState(false);
+
+  const withdrawCoreTitleRef = useModalFocus(withdrawCoreOpen);
+  const confirmLocalTitleRef = useModalFocus(confirmLocalDeleteOpen);
+  const withdrawSyncTitleRef = useModalFocus(withdrawSyncOpen);
+  const deleteCloudTitleRef = useModalFocus(deleteCloudFormOpen);
 
   useEffect(() => {
     return syncClient.subscribe((snap) => setSyncStatus(snap));
@@ -84,14 +94,19 @@ export default function PrivacySettingsScreen() {
 
   const handleDeleteCloudDataNow = async () => {
     if (cloudBusy) return;
-    if (!deleteEmail.trim() || !deletePassword) {
-      showToast('Enter your sync account email and login password');
+    if (!deleteEmail.trim()) {
+      setCloudFormError('Sync account email: enter the email linked to your sync account.');
+      return;
+    }
+    if (!deletePassword) {
+      setCloudFormError('Login password: enter your sync login password to confirm.');
       return;
     }
     if (deleteConfirmText.trim().toUpperCase() !== 'DELETE') {
-      showToast('Type DELETE to confirm permanent cloud deletion');
+      setCloudFormError('Confirmation: type DELETE in capital letters to confirm permanent cloud deletion.');
       return;
     }
+    setCloudFormError(null);
     setCloudBusy(true);
     try {
       await withdrawSyncAndDeleteCloud(deleteEmail.trim(), deletePassword);
@@ -102,9 +117,9 @@ export default function PrivacySettingsScreen() {
       setWithdrawSyncOpen(false);
       showToast('Cloud account and synced encrypted data deleted');
     } catch (err) {
-      showToast(
-        err instanceof Error ? err.message : 'Unable to delete cloud data'
-      );
+      const msg = err instanceof Error ? err.message : 'Unable to delete cloud data';
+      setCloudFormError(msg);
+      showToast(msg);
     } finally {
       setCloudBusy(false);
     }
@@ -125,8 +140,10 @@ export default function PrivacySettingsScreen() {
               name="enhanced-encryption"
               size={22}
               color={palette.onTertiaryFixedVariant}
+              importantForAccessibility="no-hide-descendants"
             />
             <Text
+              accessibilityRole="header"
               style={[
                 styles.sageTitle,
                 { fontFamily: typography.fontFamily.bold },
@@ -151,9 +168,11 @@ export default function PrivacySettingsScreen() {
               name="cloud-off"
               size={22}
               color={palette.onPrimaryFixedVariant}
+              importantForAccessibility="no-hide-descendants"
             />
             <View style={styles.noticeBodyCol}>
               <Text
+                accessibilityRole="header"
                 style={[
                   styles.noticeTitle,
                   { fontFamily: typography.fontFamily.bold },
@@ -169,7 +188,7 @@ export default function PrivacySettingsScreen() {
               >
                 Cloud sync consent is off and this device is signed out, but encrypted records uploaded previously remain on the sync server until you delete your cloud account.
               </Text>
-              <Pressable
+              <FocusablePressable
                 accessibilityRole="button"
                 accessibilityLabel="Delete my cloud data now"
                 onPress={() => setDeleteCloudFormOpen(true)}
@@ -183,7 +202,7 @@ export default function PrivacySettingsScreen() {
                 >
                   Delete my cloud data now
                 </Text>
-              </Pressable>
+              </FocusablePressable>
             </View>
           </View>
         )}
@@ -191,6 +210,7 @@ export default function PrivacySettingsScreen() {
         {/* Consent Record Summary */}
         <View style={styles.card}>
           <Text
+            accessibilityRole="header"
             style={[
               styles.cardTitle,
               { fontFamily: typography.fontFamily.bold },
@@ -216,6 +236,7 @@ export default function PrivacySettingsScreen() {
         {/* Granular Withdrawable Consents */}
         <View style={styles.card}>
           <Text
+            accessibilityRole="header"
             style={[
               styles.cardTitle,
               { fontFamily: typography.fontFamily.bold },
@@ -323,7 +344,7 @@ export default function PrivacySettingsScreen() {
           </View>
 
           {hasActiveSyncSession && (
-            <Pressable
+            <FocusablePressable
               accessibilityRole="button"
               accessibilityLabel="Delete my cloud data now"
               onPress={() => setDeleteCloudFormOpen(true)}
@@ -337,13 +358,14 @@ export default function PrivacySettingsScreen() {
               >
                 Delete my cloud data now
               </Text>
-            </Pressable>
+            </FocusablePressable>
           )}
         </View>
 
         {/* Legal & Medical Documents */}
         <View style={styles.card}>
           <Text
+            accessibilityRole="header"
             style={[
               styles.cardTitle,
               { fontFamily: typography.fontFamily.bold },
@@ -352,7 +374,7 @@ export default function PrivacySettingsScreen() {
             Legal &amp; Medical Policies
           </Text>
           <View style={styles.legalLinksCol}>
-            <Pressable
+            <FocusablePressable
               accessibilityRole="button"
               accessibilityLabel="Read Privacy Policy"
               onPress={() => router.push('/privacy-policy')}
@@ -366,9 +388,9 @@ export default function PrivacySettingsScreen() {
               >
                 Privacy Policy
               </Text>
-              <MaterialIcons name="chevron-right" size={20} color={palette.primary} />
-            </Pressable>
-            <Pressable
+              <MaterialIcons name="chevron-right" size={20} color={palette.primary} importantForAccessibility="no-hide-descendants" />
+            </FocusablePressable>
+            <FocusablePressable
               accessibilityRole="button"
               accessibilityLabel="Read Terms of Service"
               onPress={() => router.push('/terms')}
@@ -382,9 +404,9 @@ export default function PrivacySettingsScreen() {
               >
                 Terms of Service
               </Text>
-              <MaterialIcons name="chevron-right" size={20} color={palette.primary} />
-            </Pressable>
-            <Pressable
+              <MaterialIcons name="chevron-right" size={20} color={palette.primary} importantForAccessibility="no-hide-descendants" />
+            </FocusablePressable>
+            <FocusablePressable
               accessibilityRole="button"
               accessibilityLabel="Read Medical Disclaimer"
               onPress={() => router.push('/medical-disclaimer')}
@@ -398,8 +420,8 @@ export default function PrivacySettingsScreen() {
               >
                 Medical Disclaimer
               </Text>
-              <MaterialIcons name="chevron-right" size={20} color={palette.primary} />
-            </Pressable>
+              <MaterialIcons name="chevron-right" size={20} color={palette.primary} importantForAccessibility="no-hide-descendants" />
+            </FocusablePressable>
           </View>
         </View>
       </ScrollView>
@@ -411,91 +433,95 @@ export default function PrivacySettingsScreen() {
         animationType="fade"
         onRequestClose={() => setWithdrawCoreOpen(false)}
       >
-        <Pressable
-          style={styles.modalBackdrop}
-          onPress={() => setWithdrawCoreOpen(false)}
-        >
+        <View style={styles.modalBackdrop} accessibilityViewIsModal>
           <Pressable
-            style={styles.modalCard}
-            onPress={(e) => e.stopPropagation()}
-          >
-            <Text
-              style={[
-                styles.modalTitle,
-                { fontFamily: typography.fontFamily.bold },
-              ]}
-            >
-              Withdraw local processing consent?
-            </Text>
-            <Text
-              style={[
-                styles.modalBody,
-                { fontFamily: typography.fontFamily.regular },
-              ]}
-            >
-              Withdrawing stops all cycle predictions, symptom/mood logging, phase insights, and scheduled reminders immediately, and returns Flowly to the consent screen. Your encrypted data stays locked on this phone unless you delete it below.
-            </Text>
-            <View style={styles.modalStack}>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Withdraw and stop local processing"
-                onPress={async () => {
-                  setWithdrawCoreOpen(false);
-                  await updateConsent({
-                    coreProcessingAccepted: false,
-                    remindersAccepted: false,
-                  });
-                  router.replace('/consent');
-                }}
-                style={styles.confirmBtn}
+            style={StyleSheet.absoluteFill}
+            accessibilityRole="button"
+            accessibilityLabel="Cancel withdrawing consent"
+            onPress={() => setWithdrawCoreOpen(false)}
+          />
+          <ScrollView contentContainerStyle={styles.modalScrollWrap} showsVerticalScrollIndicator={false}>
+            <View style={styles.modalCard}>
+              <Text
+                ref={withdrawCoreTitleRef}
+                accessibilityRole="header"
+                style={[
+                  styles.modalTitle,
+                  { fontFamily: typography.fontFamily.bold },
+                ]}
               >
-                <Text
-                  style={[
-                    styles.confirmText,
-                    { fontFamily: typography.fontFamily.bold },
-                  ]}
+                Withdraw local processing consent?
+              </Text>
+              <Text
+                style={[
+                  styles.modalBody,
+                  { fontFamily: typography.fontFamily.regular },
+                ]}
+              >
+                Withdrawing stops all cycle predictions, symptom/mood logging, phase insights, and scheduled reminders immediately, and returns Flowly to the consent screen. Your encrypted data stays locked on this phone unless you delete it below.
+              </Text>
+              <View style={styles.modalStack}>
+                <FocusablePressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Withdraw and stop local processing"
+                  onPress={async () => {
+                    setWithdrawCoreOpen(false);
+                    await updateConsent({
+                      coreProcessingAccepted: false,
+                      remindersAccepted: false,
+                    });
+                    router.replace('/consent');
+                  }}
+                  style={styles.confirmBtn}
                 >
-                  Withdraw &amp; stop processing
-                </Text>
-              </Pressable>
+                  <Text
+                    style={[
+                      styles.confirmText,
+                      { fontFamily: typography.fontFamily.bold },
+                    ]}
+                  >
+                    Withdraw &amp; stop processing
+                  </Text>
+                </FocusablePressable>
 
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Delete all my local data now"
-                onPress={() => {
-                  setWithdrawCoreOpen(false);
-                  setConfirmLocalDeleteOpen(true);
-                }}
-                style={styles.dangerBtn}
-              >
-                <Text
-                  style={[
-                    styles.dangerBtnText,
-                    { fontFamily: typography.fontFamily.bold },
-                  ]}
+                <FocusablePressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Delete all my local data now"
+                  onPress={() => {
+                    setWithdrawCoreOpen(false);
+                    setConfirmLocalDeleteOpen(true);
+                  }}
+                  style={styles.dangerBtn}
                 >
-                  Delete all my local data now
-                </Text>
-              </Pressable>
+                  <Text
+                    style={[
+                      styles.dangerBtnText,
+                      { fontFamily: typography.fontFamily.bold },
+                    ]}
+                  >
+                    Delete all my local data now
+                  </Text>
+                </FocusablePressable>
 
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Keep consent active"
-                onPress={() => setWithdrawCoreOpen(false)}
-                style={styles.cancelBtn}
-              >
-                <Text
-                  style={[
-                    styles.cancelText,
-                    { fontFamily: typography.fontFamily.bold },
-                  ]}
+                <FocusablePressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Keep consent active"
+                  onPress={() => setWithdrawCoreOpen(false)}
+                  style={styles.cancelBtn}
                 >
-                  Cancel
-                </Text>
-              </Pressable>
+                  <Text
+                    style={[
+                      styles.cancelText,
+                      { fontFamily: typography.fontFamily.bold },
+                    ]}
+                  >
+                    Cancel
+                  </Text>
+                </FocusablePressable>
+              </View>
             </View>
-          </Pressable>
-        </Pressable>
+          </ScrollView>
+        </View>
       </Modal>
 
       {/* Confirm Local Data Deletion Modal */}
@@ -505,64 +531,68 @@ export default function PrivacySettingsScreen() {
         animationType="fade"
         onRequestClose={() => setConfirmLocalDeleteOpen(false)}
       >
-        <Pressable
-          style={styles.modalBackdrop}
-          onPress={() => setConfirmLocalDeleteOpen(false)}
-        >
+        <View style={styles.modalBackdrop} accessibilityViewIsModal>
           <Pressable
-            style={styles.modalCard}
-            onPress={(e) => e.stopPropagation()}
-          >
-            <Text
-              style={[
-                styles.modalTitle,
-                { fontFamily: typography.fontFamily.bold },
-              ]}
-            >
-              Delete all local data now?
-            </Text>
-            <Text
-              style={[
-                styles.modalBody,
-                { fontFamily: typography.fontFamily.regular },
-              ]}
-            >
-              This permanently erases your cycle history, logs, reminder preferences, local encryption key, and consent record from this device.
-            </Text>
-            <View style={styles.modalActions}>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Cancel deleting local data"
-                onPress={() => setConfirmLocalDeleteOpen(false)}
-                style={styles.cancelBtn}
+            style={StyleSheet.absoluteFill}
+            accessibilityRole="button"
+            accessibilityLabel="Cancel local deletion dialog"
+            onPress={() => setConfirmLocalDeleteOpen(false)}
+          />
+          <ScrollView contentContainerStyle={styles.modalScrollWrap} showsVerticalScrollIndicator={false}>
+            <View style={styles.modalCard}>
+              <Text
+                ref={confirmLocalTitleRef}
+                accessibilityRole="header"
+                style={[
+                  styles.modalTitle,
+                  { fontFamily: typography.fontFamily.bold },
+                ]}
               >
-                <Text
-                  style={[
-                    styles.cancelText,
-                    { fontFamily: typography.fontFamily.bold },
-                  ]}
-                >
-                  Cancel
-                </Text>
-              </Pressable>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Confirm delete all local data"
-                onPress={handleDeleteLocalDataNow}
-                style={styles.hardDeleteBtn}
+                Delete all local data now?
+              </Text>
+              <Text
+                style={[
+                  styles.modalBody,
+                  { fontFamily: typography.fontFamily.regular },
+                ]}
               >
-                <Text
-                  style={[
-                    styles.confirmText,
-                    { fontFamily: typography.fontFamily.bold },
-                  ]}
+                This permanently erases your cycle history, logs, reminder preferences, local encryption key, and consent record from this device.
+              </Text>
+              <View style={styles.modalActions}>
+                <FocusablePressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Cancel deleting local data"
+                  onPress={() => setConfirmLocalDeleteOpen(false)}
+                  style={styles.cancelBtn}
                 >
-                  Delete everything
-                </Text>
-              </Pressable>
+                  <Text
+                    style={[
+                      styles.cancelText,
+                      { fontFamily: typography.fontFamily.bold },
+                    ]}
+                  >
+                    Cancel
+                  </Text>
+                </FocusablePressable>
+                <FocusablePressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Confirm delete all local data"
+                  onPress={handleDeleteLocalDataNow}
+                  style={styles.hardDeleteBtn}
+                >
+                  <Text
+                    style={[
+                      styles.confirmText,
+                      { fontFamily: typography.fontFamily.bold },
+                    ]}
+                  >
+                    Delete everything
+                  </Text>
+                </FocusablePressable>
+              </View>
             </View>
-          </Pressable>
-        </Pressable>
+          </ScrollView>
+        </View>
       </Modal>
 
       {/* Withdraw Cloud Sync Modal */}
@@ -572,82 +602,86 @@ export default function PrivacySettingsScreen() {
         animationType="fade"
         onRequestClose={() => setWithdrawSyncOpen(false)}
       >
-        <Pressable
-          style={styles.modalBackdrop}
-          onPress={() => setWithdrawSyncOpen(false)}
-        >
+        <View style={styles.modalBackdrop} accessibilityViewIsModal>
           <Pressable
-            style={styles.modalCard}
-            onPress={(e) => e.stopPropagation()}
-          >
-            <Text
-              style={[
-                styles.modalTitle,
-                { fontFamily: typography.fontFamily.bold },
-              ]}
-            >
-              Withdraw cloud sync consent?
-            </Text>
-            <Text
-              style={[
-                styles.modalBody,
-                { fontFamily: typography.fontFamily.regular },
-              ]}
-            >
-              This signs this device out and stops future uploads. If you sign out without deleting your account, encrypted records already uploaded stay on the server until you delete them.
-            </Text>
-            <View style={styles.modalStack}>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Delete my cloud data now"
-                onPress={() => {
-                  setWithdrawSyncOpen(false);
-                  setDeleteCloudFormOpen(true);
-                }}
-                style={styles.dangerBtn}
+            style={StyleSheet.absoluteFill}
+            accessibilityRole="button"
+            accessibilityLabel="Cancel withdrawing cloud sync"
+            onPress={() => setWithdrawSyncOpen(false)}
+          />
+          <ScrollView contentContainerStyle={styles.modalScrollWrap} showsVerticalScrollIndicator={false}>
+            <View style={styles.modalCard}>
+              <Text
+                ref={withdrawSyncTitleRef}
+                accessibilityRole="header"
+                style={[
+                  styles.modalTitle,
+                  { fontFamily: typography.fontFamily.bold },
+                ]}
               >
-                <Text
-                  style={[
-                    styles.dangerBtnText,
-                    { fontFamily: typography.fontFamily.bold },
-                  ]}
-                >
-                  Delete my cloud data now
-                </Text>
-              </Pressable>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Sign out only and keep cloud data"
-                onPress={handleSignOutOnly}
-                style={styles.confirmBtn}
+                Withdraw cloud sync consent?
+              </Text>
+              <Text
+                style={[
+                  styles.modalBody,
+                  { fontFamily: typography.fontFamily.regular },
+                ]}
               >
-                <Text
-                  style={[
-                    styles.confirmText,
-                    { fontFamily: typography.fontFamily.bold },
-                  ]}
+                This signs this device out and stops future uploads. If you sign out without deleting your account, encrypted records already uploaded stay on the server until you delete them.
+              </Text>
+              <View style={styles.modalStack}>
+                <FocusablePressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Delete my cloud data now"
+                  onPress={() => {
+                    setWithdrawSyncOpen(false);
+                    setDeleteCloudFormOpen(true);
+                  }}
+                  style={styles.dangerBtn}
                 >
-                  Sign out only (cloud data stays)
-                </Text>
-              </Pressable>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Cancel withdrawing sync consent"
-                onPress={() => setWithdrawSyncOpen(false)}
-                style={styles.cancelBtn}
-              >
-                <Text
-                  style={[
-                    styles.cancelText,
-                    { fontFamily: typography.fontFamily.bold },
-                  ]}
+                  <Text
+                    style={[
+                      styles.dangerBtnText,
+                      { fontFamily: typography.fontFamily.bold },
+                    ]}
+                  >
+                    Delete my cloud data now
+                  </Text>
+                </FocusablePressable>
+                <FocusablePressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Sign out only and keep cloud data"
+                  onPress={handleSignOutOnly}
+                  style={styles.confirmBtn}
                 >
-                  Cancel
-                </Text>
-              </Pressable>
+                  <Text
+                    style={[
+                      styles.confirmText,
+                      { fontFamily: typography.fontFamily.bold },
+                    ]}
+                  >
+                    Sign out only (cloud data stays)
+                  </Text>
+                </FocusablePressable>
+                <FocusablePressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Cancel withdrawing sync consent"
+                  onPress={() => setWithdrawSyncOpen(false)}
+                  style={styles.cancelBtn}
+                >
+                  <Text
+                    style={[
+                      styles.cancelText,
+                      { fontFamily: typography.fontFamily.bold },
+                    ]}
+                  >
+                    Cancel
+                  </Text>
+                </FocusablePressable>
+              </View>
             </View>
-          </Pressable>
-        </Pressable>
+          </ScrollView>
+        </View>
       </Modal>
 
       {/* Delete Cloud Account Form Modal (DELETE /v1/account) */}
@@ -657,106 +691,190 @@ export default function PrivacySettingsScreen() {
         animationType="fade"
         onRequestClose={() => setDeleteCloudFormOpen(false)}
       >
-        <Pressable
-          style={styles.modalBackdrop}
-          onPress={() => setDeleteCloudFormOpen(false)}
-        >
+        <View style={styles.modalBackdrop} accessibilityViewIsModal>
           <Pressable
-            style={styles.modalCard}
-            onPress={(e) => e.stopPropagation()}
+            style={StyleSheet.absoluteFill}
+            accessibilityRole="button"
+            accessibilityLabel="Cancel deleting cloud account"
+            onPress={() => setDeleteCloudFormOpen(false)}
+          />
+          <ScrollView
+            contentContainerStyle={styles.modalScrollWrap}
+            keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator={false}
           >
-            <Text
-              style={[
-                styles.modalTitle,
-                { fontFamily: typography.fontFamily.bold },
-              ]}
-            >
-              Delete cloud account &amp; data
-            </Text>
-            <Text
-              style={[
-                styles.modalBody,
-                { fontFamily: typography.fontFamily.regular },
-              ]}
-            >
-              Calls DELETE /v1/account to permanently erase your sync account, devices, wrapped keys, and encrypted server records. Local logs on this phone are kept unless you erase them separately.
-            </Text>
-
-            <TextInput
-              value={deleteEmail}
-              onChangeText={setDeleteEmail}
-              placeholder="Sync account email"
-              placeholderTextColor={palette.mutedText}
-              selectionColor={palette.rose}
-              cursorColor={palette.primary}
-              autoCapitalize="none"
-              keyboardType="email-address"
-              style={[styles.input, { fontFamily: typography.fontFamily.regular }]}
-            />
-            <Text style={[styles.purposeText, { fontFamily: typography.fontFamily.regular }]}>
-              Purpose: Identifies the sync account to erase.
-            </Text>
-
-            <TextInput
-              value={deletePassword}
-              onChangeText={setDeletePassword}
-              placeholder="Login password"
-              placeholderTextColor={palette.mutedText}
-              selectionColor={palette.rose}
-              cursorColor={palette.primary}
-              secureTextEntry
-              style={[styles.input, { fontFamily: typography.fontFamily.regular }]}
-            />
-            <Text style={[styles.purposeText, { fontFamily: typography.fontFamily.regular }]}>
-              Purpose: Re-authenticates you before permanent server account deletion.
-            </Text>
-
-            <TextInput
-              value={deleteConfirmText}
-              onChangeText={setDeleteConfirmText}
-              placeholder="Type DELETE to confirm"
-              placeholderTextColor={palette.mutedText}
-              selectionColor={palette.rose}
-              cursorColor={palette.primary}
-              autoCapitalize="characters"
-              style={[styles.input, { fontFamily: typography.fontFamily.regular }]}
-            />
-
-            <View style={styles.modalActions}>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Cancel cloud deletion"
-                onPress={() => setDeleteCloudFormOpen(false)}
-                style={styles.cancelBtn}
+            <View style={styles.modalCard}>
+              <Text
+                ref={deleteCloudTitleRef}
+                accessibilityRole="header"
+                style={[
+                  styles.modalTitle,
+                  { fontFamily: typography.fontFamily.bold },
+                ]}
               >
-                <Text
-                  style={[
-                    styles.cancelText,
-                    { fontFamily: typography.fontFamily.bold },
-                  ]}
-                >
-                  Cancel
-                </Text>
-              </Pressable>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Confirm permanent cloud deletion"
-                onPress={handleDeleteCloudDataNow}
-                disabled={cloudBusy}
-                style={styles.hardDeleteBtn}
+                Delete cloud account &amp; data
+              </Text>
+              <Text
+                style={[
+                  styles.modalBody,
+                  { fontFamily: typography.fontFamily.regular },
+                ]}
               >
-                <Text
-                  style={[
-                    styles.confirmText,
-                    { fontFamily: typography.fontFamily.bold },
-                  ]}
-                >
-                  {cloudBusy ? 'Deleting...' : 'Delete cloud data'}
+                Calls DELETE /v1/account to permanently erase your sync account, devices, wrapped keys, and encrypted server records. Local logs on this phone are kept unless you erase them separately.
+              </Text>
+
+              <View style={styles.fieldGroup}>
+                <Text style={[styles.inputLabel, { fontFamily: typography.fontFamily.semiBold }]}>
+                  Sync account email
                 </Text>
-              </Pressable>
+                <TextInput
+                  value={deleteEmail}
+                  onChangeText={(t) => {
+                    setDeleteEmail(t);
+                    if (cloudFormError) setCloudFormError(null);
+                  }}
+                  onFocus={() => setFocusedField('deleteEmail')}
+                  onBlur={() => setFocusedField(null)}
+                  placeholder="you@example.com"
+                  placeholderTextColor={palette.mutedText}
+                  selectionColor={palette.rose}
+                  cursorColor={palette.primary}
+                  autoCapitalize="none"
+                  autoComplete="email"
+                  textContentType="emailAddress"
+                  keyboardType="email-address"
+                  accessibilityLabel="Sync account email"
+                  style={[
+                    styles.input,
+                    focusedField === 'deleteEmail' && styles.inputFocused,
+                    { fontFamily: typography.fontFamily.regular },
+                  ]}
+                />
+                <Text style={[styles.purposeText, { fontFamily: typography.fontFamily.regular }]}>
+                  Purpose: Identifies the sync account to erase.
+                </Text>
+              </View>
+
+              <View style={styles.fieldGroup}>
+                <Text style={[styles.inputLabel, { fontFamily: typography.fontFamily.semiBold }]}>
+                  Login password
+                </Text>
+                <View style={styles.passwordRow}>
+                  <TextInput
+                    value={deletePassword}
+                    onChangeText={(t) => {
+                      setDeletePassword(t);
+                      if (cloudFormError) setCloudFormError(null);
+                    }}
+                    onFocus={() => setFocusedField('deletePassword')}
+                    onBlur={() => setFocusedField(null)}
+                    placeholder="Enter login password"
+                    placeholderTextColor={palette.mutedText}
+                    selectionColor={palette.rose}
+                    cursorColor={palette.primary}
+                    secureTextEntry={!showDeletePassword}
+                    autoComplete="password"
+                    textContentType="password"
+                    accessibilityLabel="Login password"
+                    style={[
+                      styles.input,
+                      styles.passwordInput,
+                      focusedField === 'deletePassword' && styles.inputFocused,
+                      { fontFamily: typography.fontFamily.regular },
+                    ]}
+                  />
+                  <FocusablePressable
+                    accessibilityRole="button"
+                    accessibilityLabel={
+                      showDeletePassword ? 'Hide login password' : 'Show login password'
+                    }
+                    accessibilityState={{ checked: showDeletePassword }}
+                    onPress={() => setShowDeletePassword((s) => !s)}
+                    style={styles.showHideBtn}
+                  >
+                    <Text style={[styles.showHideText, { fontFamily: typography.fontFamily.bold }]}>
+                      {showDeletePassword ? 'Hide' : 'Show'}
+                    </Text>
+                  </FocusablePressable>
+                </View>
+                <Text style={[styles.purposeText, { fontFamily: typography.fontFamily.regular }]}>
+                  Purpose: Re-authenticates you before permanent server account deletion.
+                </Text>
+              </View>
+
+              <View style={styles.fieldGroup}>
+                <Text style={[styles.inputLabel, { fontFamily: typography.fontFamily.semiBold }]}>
+                  Confirmation (type DELETE)
+                </Text>
+                <TextInput
+                  value={deleteConfirmText}
+                  onChangeText={(t) => {
+                    setDeleteConfirmText(t);
+                    if (cloudFormError) setCloudFormError(null);
+                  }}
+                  onFocus={() => setFocusedField('deleteConfirm')}
+                  onBlur={() => setFocusedField(null)}
+                  placeholder="Type DELETE"
+                  placeholderTextColor={palette.mutedText}
+                  selectionColor={palette.rose}
+                  cursorColor={palette.primary}
+                  autoCapitalize="characters"
+                  accessibilityLabel="Confirmation, type DELETE in capital letters"
+                  style={[
+                    styles.input,
+                    focusedField === 'deleteConfirm' && styles.inputFocused,
+                    { fontFamily: typography.fontFamily.regular },
+                  ]}
+                />
+              </View>
+
+              {cloudFormError && (
+                <Text
+                  accessibilityLiveRegion="polite"
+                  accessibilityRole="alert"
+                  style={[styles.errorText, { fontFamily: typography.fontFamily.semiBold }]}
+                >
+                  {cloudFormError}
+                </Text>
+              )}
+
+              <View style={styles.modalActions}>
+                <FocusablePressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Cancel cloud deletion"
+                  onPress={() => setDeleteCloudFormOpen(false)}
+                  style={styles.cancelBtn}
+                >
+                  <Text
+                    style={[
+                      styles.cancelText,
+                      { fontFamily: typography.fontFamily.bold },
+                    ]}
+                  >
+                    Cancel
+                  </Text>
+                </FocusablePressable>
+                <FocusablePressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Confirm permanent cloud deletion"
+                  accessibilityState={{ disabled: cloudBusy }}
+                  onPress={handleDeleteCloudDataNow}
+                  disabled={cloudBusy}
+                  style={styles.hardDeleteBtn}
+                >
+                  <Text
+                    style={[
+                      styles.confirmText,
+                      { fontFamily: typography.fontFamily.bold },
+                    ]}
+                  >
+                    {cloudBusy ? 'Deleting...' : 'Delete cloud data'}
+                  </Text>
+                </FocusablePressable>
+              </View>
             </View>
-          </Pressable>
-        </Pressable>
+          </ScrollView>
+        </View>
       </Modal>
     </SafeAreaView>
   );
@@ -864,9 +982,13 @@ const styles = StyleSheet.create({
   },
   modalBackdrop: {
     flex: 1,
-    backgroundColor: 'rgba(59, 42, 46, 0.36)',
+    backgroundColor: palette.backdrop,
     justifyContent: 'center',
     padding: spacing.margin,
+  },
+  modalScrollWrap: {
+    flexGrow: 1,
+    justifyContent: 'center',
   },
   modalCard: {
     backgroundColor: palette.surfaceContainerLowest,
@@ -889,6 +1011,7 @@ const styles = StyleSheet.create({
   },
   modalActions: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: 10,
   },
   cancelBtn: {
@@ -937,15 +1060,58 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: 14,
   },
+  fieldGroup: {
+    gap: 4,
+  },
+  inputLabel: {
+    ...typography.labelMd,
+    color: palette.onSurface,
+  },
   input: {
     minHeight: 48,
     borderRadius: radii.default,
     backgroundColor: palette.surfaceContainerLow,
-    borderWidth: 1,
-    borderColor: palette.outlineVariant,
+    borderWidth: 1.5,
+    borderColor: palette.outline,
     paddingHorizontal: 14,
+    paddingVertical: 10,
     ...typography.bodyMd,
     color: palette.onSurface,
+  },
+  inputFocused: {
+    borderWidth: 2,
+    borderColor: palette.focusRing,
+  },
+  passwordRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  passwordInput: {
+    flex: 1,
+  },
+  showHideBtn: {
+    minWidth: 56,
+    minHeight: 48,
+    paddingHorizontal: 12,
+    borderRadius: radii.default,
+    backgroundColor: palette.surfaceContainerLow,
+    borderWidth: 1,
+    borderColor: palette.outline,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  showHideText: {
+    ...typography.labelMd,
+    color: palette.primary,
+  },
+  errorText: {
+    ...typography.bodySm,
+    color: palette.error,
+    backgroundColor: palette.errorContainer,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: radii.default,
   },
   purposeText: {
     ...typography.bodySm,

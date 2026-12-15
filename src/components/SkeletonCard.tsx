@@ -29,11 +29,12 @@ export function SkeletonCard({ height = 110, style }: SkeletonCardProps) {
 
   return (
     <Animated.View
-      style={[styles.card, { height }, animatedStyle, style]}
+      style={[styles.card, { minHeight: height }, animatedStyle, style]}
+      accessibilityRole="progressbar"
       accessibilityLabel="Loading"
     >
-      <View style={styles.barWide} />
-      <View style={styles.barShort} />
+      <View style={styles.barWide} accessible={false} importantForAccessibility="no-hide-descendants" />
+      <View style={styles.barShort} accessible={false} importantForAccessibility="no-hide-descendants" />
     </Animated.View>
   );
 }

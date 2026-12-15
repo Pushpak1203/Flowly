@@ -1,8 +1,9 @@
 import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { Redirect, Tabs } from 'expo-router';
 import { MaterialIcons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { FocusablePressable } from '../../components/FocusablePressable';
 import { CURRENT_POLICY_VERSION } from '../../lib/storage';
 import { useFlowlyStore } from '../../lib/store';
 import { palette, radii, shadows, typography } from '../../theme/tokens';
@@ -58,10 +59,10 @@ function FlowlyTabBar({
         };
 
         return (
-          <Pressable
+          <FocusablePressable
             key={route.key}
             accessibilityRole="tab"
-            accessibilityState={isFocused ? { selected: true } : {}}
+            accessibilityState={{ selected: isFocused }}
             accessibilityLabel={options.tabBarAccessibilityLabel ?? config.label}
             android_ripple={{ color: palette.primaryFixed, borderless: false }}
             onPress={onPress}
@@ -71,6 +72,7 @@ function FlowlyTabBar({
               name={config.icon}
               size={22}
               color={isFocused ? palette.primary : palette.onSurfaceVariant}
+              importantForAccessibility="no-hide-descendants"
             />
             <Text
               style={[
@@ -82,11 +84,10 @@ function FlowlyTabBar({
                   color: isFocused ? palette.primary : palette.onSurfaceVariant,
                 },
               ]}
-              numberOfLines={1}
             >
               {config.label}
             </Text>
-          </Pressable>
+          </FocusablePressable>
         );
       })}
     </View>
@@ -136,13 +137,14 @@ const styles = StyleSheet.create({
     paddingTop: 8,
     paddingHorizontal: 8,
     borderTopWidth: 1,
-    borderTopColor: 'rgba(222, 191, 194, 0.25)',
+    borderTopColor: palette.outlineVariant,
     ...shadows.sheet,
   },
   tabItem: {
-    minWidth: 56,
+    flex: 1,
+    minWidth: 48,
     minHeight: 48,
-    paddingHorizontal: 10,
+    paddingHorizontal: 4,
     paddingVertical: 6,
     borderRadius: radii.full,
     alignItems: 'center',
@@ -154,5 +156,6 @@ const styles = StyleSheet.create({
   },
   tabLabel: {
     ...typography.labelSm,
+    textAlign: 'center',
   },
 });
